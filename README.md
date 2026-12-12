@@ -80,3 +80,58 @@ JAPIC_PLUGIN_EXPORT const japic_plugin_t *japic_plugin_entry(void)
 {
     return &plugin;
 }
+```
+
+---
+
+## Requirements
+
+- CMake 3.16 or newer
+- A C99 compiler
+- A C++17 compiler for the Hermes adapter
+- Git and network access when using FetchContent dependencies
+
+Duktape is fetched as a generated v2.7.0 release archive. A local Duktape source tree must already contain generated `duktape.c` and `duktape.h` files.
+
+## Build and Test
+
+The default build runs the core ABI, permission, plugin, and loader tests:
+
+```sh
+cmake -S . -B build
+cmake --build build
+ctest --test-dir build --output-on-failure
+```
+
+Enable an engine with its corresponding CMake options. For example:
+
+```sh
+cmake -S . -B build-quickjs \
+  -DJAPIC_ENABLE_QUICKJS=ON \
+  -DJAPIC_FETCH_QUICKJS=ON
+cmake --build build-quickjs
+ctest --test-dir build-quickjs --output-on-failure
+```
+
+The example build produces `japic_demo_shared` and `japic_fs_shared`. The same compiled plugin can be loaded by each supported engine.
+
+The `japic_net_shared` example exposes `checkHost(host)` and verifies an exact network permission rule without opening a socket. This keeps permission evaluation separate from transport implementation and provides a safe foundation for future HTTP plugins.
+
+## Security Notes
+
+The `DIRECT` backend runs native plugins in-process and is intended for trusted code. The permission layer is not an operating-system sandbox by itself; untrusted plugins should run in a separate sandboxed process or a WASM runtime.
+
+Filesystem permission checks are deny-by-default. The filesystem example normalizes paths, rejects parent-directory segments and embedded NUL bytes, and checks the normalized path before opening the file. Network rules use exact host and optional port matching.
+
+## Continuous Integration
+
+GitHub Actions builds QuickJS, Hermes, JerryScript, and Duktape in separate jobs. Each job fetches its engine dependency, performs a Release build, and runs the complete CTest suite, including shared-plugin and filesystem-permission smoke tests.
+
+## Known Limitations
+
+- Only the `DIRECT` backend is currently implemented.
+- Duktape external-state cleanup is covered by a dedicated shutdown/GC smoke test; its engine-specific finalizer integration is still being refined.
+- FetchContent dependencies should be pinned to immutable commits or release archives for reproducible production builds.
+- The public ABI is experimental and may change before a stable release.
+
+`IPC_SANDBOX` and `WASM` remain planned backends built around integer handle IDs, length-delimited byte strings, and versioned VTables.

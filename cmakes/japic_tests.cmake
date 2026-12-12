@@ -29,6 +29,7 @@ if(BUILD_TESTING)
             add_test(NAME japic.quickjs_fs_smoke COMMAND japic_quickjs_fs_smoke
                      "$<TARGET_FILE:japic_fs_shared>"
                      "${JAPIC_SOURCE_DIR}/examples/japic_fs_fixture.txt")
+            add_test(NAME japic.quickjs_net_smoke COMMAND japic_quickjs_net_smoke "$<TARGET_FILE:japic_net_shared>")
         endif()
         if(JAPIC_ENABLE_HERMES)
             add_test(NAME japic.hermes_smoke COMMAND japic_hermes_smoke
@@ -36,6 +37,7 @@ if(BUILD_TESTING)
             add_test(NAME japic.hermes_fs_smoke COMMAND japic_hermes_fs_smoke
                      "$<TARGET_FILE:japic_fs_shared>"
                      "${JAPIC_SOURCE_DIR}/examples/japic_fs_fixture.txt")
+            add_test(NAME japic.hermes_net_smoke COMMAND japic_hermes_net_smoke "$<TARGET_FILE:japic_net_shared>")
         endif()
         if(JAPIC_ENABLE_JERRYSCRIPT)
             add_test(NAME japic.jerryscript_smoke COMMAND japic_jerryscript_smoke
@@ -43,6 +45,7 @@ if(BUILD_TESTING)
             add_test(NAME japic.jerryscript_fs_smoke COMMAND japic_jerryscript_fs_smoke
                      "$<TARGET_FILE:japic_fs_shared>"
                      "${JAPIC_SOURCE_DIR}/examples/japic_fs_fixture.txt")
+            add_test(NAME japic.jerryscript_net_smoke COMMAND japic_jerryscript_net_smoke "$<TARGET_FILE:japic_net_shared>")
         endif()
         if(JAPIC_ENABLE_DUKTAPE)
             add_test(NAME japic.duktape_smoke COMMAND japic_duktape_smoke
@@ -51,6 +54,7 @@ if(BUILD_TESTING)
             add_test(NAME japic.duktape_fs_smoke COMMAND japic_duktape_fs_smoke
                      "$<TARGET_FILE:japic_fs_shared>"
                      "${JAPIC_SOURCE_DIR}/examples/japic_fs_fixture.txt")
+            add_test(NAME japic.duktape_net_smoke COMMAND japic_duktape_net_smoke "$<TARGET_FILE:japic_net_shared>")
         endif()
     endif()
 endif()

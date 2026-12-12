@@ -53,6 +53,11 @@ if(JAPIC_BUILD_EXAMPLES)
     target_include_directories(japic_fs_shared PUBLIC "${JAPIC_SOURCE_DIR}/include")
     target_link_libraries(japic_fs_shared PUBLIC japic_direct)
     target_compile_features(japic_fs_shared PUBLIC c_std_99)
+
+    add_library(japic_net_shared SHARED examples/japic_net_plugin.c)
+    target_include_directories(japic_net_shared PUBLIC "${JAPIC_SOURCE_DIR}/include")
+    target_link_libraries(japic_net_shared PUBLIC japic_direct)
+    target_compile_features(japic_net_shared PUBLIC c_std_99)
 endif()
 
 # Engine-specific bundle definitions live in cmakes/.
