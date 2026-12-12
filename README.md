@@ -1,32 +1,57 @@
 # japic
 
-**JavaScript API for C** — an engine-agnostic, versioned C ABI for building portable JavaScript native plugins with a built-in default-deny permission model.
+**JavaScript API for C** — an engine-agnostic, versioned C ABI and CMake integration layer for JavaScript native plugins and embedded application scripting, with a built-in default-deny permission model.
 
-Write a native plugin once in pure C, compile it into a shared library (`.dll` / `.so` / `.dylib`), and load it dynamically across **QuickJS**, **Hermes**, **JerryScript**, and **Duktape** without rewriting engine bindings.
+Write your native bindings once in pure C, and run them across **QuickJS**, **Hermes**, **JerryScript**, and **Duktape**—either as dynamically loaded shared plugins (`.dll` / `.so` / `.dylib`) or as host application APIs exposed to embedded scripts.
 
 ---
 
 ## Why japic?
 
-In the embedded JavaScript ecosystem, every engine exposes a fundamentally different native API: reference-counted handles (QuickJS, JerryScript), C++ JSI objects (Hermes), or Lua-style stacks (Duktape). Switching engines as a project grows—or supporting multiple runtimes at once—typically requires rewriting native bindings from scratch.
+In the embedded JavaScript ecosystem, every engine exposes a fundamentally different native API: reference-counted handles (QuickJS, JerryScript), C++ JSI objects (Hermes), or Lua-style stacks (Duktape). Switching engines as a project grows—or supporting multiple runtimes at once—typically requires rewriting native bindings and build scripts from scratch.
 
-`japic` solves this with two core ideas:
+`japic` solves this at both the **ABI** and **build-system** layers:
 
-1. **Write Once, Run Across Engines:** Plugins depend only on `include/japic.h`. Engine-specific adapters bridge each runtime's native API to a single stable C VTable.
-2. **Security-First by Default:** Unlike host APIs that assume fully trusted local execution, `japic` embeds a **default-deny permission context** (`japic_permissions_t`) directly into the runtime environment so host-provided OS plugins can enforce filesystem and network boundaries consistently across engines.
+1. **Portable Native Plugins & App Scripting:** Expose host application features to JavaScript—or ship standalone shared plugins—using only `include/japic.h`. Engine-specific adapters bridge each runtime's native API to a single stable C VTable.
+2. **Swap Engines by Changing CMake Options:** Drop `japic` into your CMake project and turn on an engine option (such as `-DJAPIC_ENABLE_QUICKJS=ON -DJAPIC_FETCH_QUICKJS=ON`). `japic` fetches and builds the JavaScript engine together with the framework so your application can link it directly. Migrating to another engine later is a matter of switching CMake options rather than rewriting your binding layer.
+3. **Security-First by Default:** Unlike host APIs that assume fully trusted local execution, `japic` embeds a **default-deny permission context** (`japic_permissions_t`) directly into the runtime environment so host-provided OS plugins can enforce filesystem and network boundaries consistently across engines.
+
+---
+
+## Embedding in a CMake Application
+
+Applications adopting JavaScript as a scripting engine can include `japic` via `add_subdirectory()` or `FetchContent`, enable the desired engine option, and link the corresponding target:
+
+```cmake
+# Example: embed japic with QuickJS fetched automatically
+set(JAPIC_ENABLE_QUICKJS ON CACHE BOOL "" FORCE)
+set(JAPIC_FETCH_QUICKJS ON CACHE BOOL "" FORCE)
+add_subdirectory(external/japic)
+
+add_executable(my_app src/main.c src/app_bindings.c)
+target_link_libraries(my_app PRIVATE japic_quickjs)
+
+```
+
+Because `src/app_bindings.c` only depends on `japic.h`, migrating `my_app` to another JavaScript engine later only requires changing the CMake engine options and linked adapter target:
+
+* **QuickJS:** `-DJAPIC_ENABLE_QUICKJS=ON -DJAPIC_FETCH_QUICKJS=ON` → link `japic_quickjs`
+* **Hermes:** `-DJAPIC_ENABLE_HERMES=ON -DJAPIC_FETCH_HERMES=ON` → link `japic_hermes`
+* **JerryScript:** `-DJAPIC_ENABLE_JERRYSCRIPT=ON -DJAPIC_FETCH_JERRYSCRIPT=ON` → link `japic_jerryscript`
+* **Duktape:** `-DJAPIC_ENABLE_DUKTAPE=ON -DJAPIC_FETCH_DUKTAPE=ON` → link `japic_duktape`
 
 ---
 
 ## Supported Engines
 
 | Engine | Language | Native API Model | Adapter | FetchContent Source |
-| :--- | :--- | :--- | :--- | :--- |
+| --- | --- | --- | --- | --- |
 | **QuickJS** | C | Reference-counted handles | `engines/adapter_quickjs.c` | `bellard/quickjs` (Git) |
 | **Hermes** | C++17 | JSI (`facebook::jsi`) | `engines/adapter_hermes.cpp` | `facebook/hermes` (Git) |
 | **JerryScript** | C | Reference-counted values | `engines/adapter_jerryscript.c` | `jerryscript-project/jerryscript` (Git) |
 | **Duktape** | C | Stack-based C API | `engines/adapter_duktape.c` | Official v2.7.0 release archive |
 
-All four engines are independently built and tested in CI against the same shared demo and filesystem plugins.
+All four engines are independently built and tested in CI against the same shared demo, filesystem, and network plugins.
 
 ---
 
@@ -40,9 +65,9 @@ All four engines are independently built and tested in CI against the same share
 
 ---
 
-## Writing a Plugin
+## Writing a Plugin or Host API Binding
 
-A `japic` plugin depends solely on `japic.h` and exports a single entry point using `JAPIC_PLUGIN_EXPORT`:
+A `japic` plugin—or a host application's scripting API module—depends solely on `japic.h` and exports a single entry point using `JAPIC_PLUGIN_EXPORT`:
 
 ```c
 #include "japic.h"
@@ -80,16 +105,17 @@ JAPIC_PLUGIN_EXPORT const japic_plugin_t *japic_plugin_entry(void)
 {
     return &plugin;
 }
+
 ```
 
 ---
 
 ## Requirements
 
-- CMake 3.16 or newer
-- A C99 compiler
-- A C++17 compiler for the Hermes adapter
-- Git and network access when using FetchContent dependencies
+* CMake 3.16 or newer
+* A C99 compiler
+* A C++17 compiler for the Hermes adapter
+* Git and network access when using FetchContent dependencies
 
 Duktape is fetched as a generated v2.7.0 release archive. A local Duktape source tree must already contain generated `duktape.c` and `duktape.h` files.
 
@@ -101,6 +127,7 @@ The default build runs the core ABI, permission, plugin, and loader tests:
 cmake -S . -B build
 cmake --build build
 ctest --test-dir build --output-on-failure
+
 ```
 
 Enable an engine with its corresponding CMake options. For example:
@@ -111,9 +138,10 @@ cmake -S . -B build-quickjs \
   -DJAPIC_FETCH_QUICKJS=ON
 cmake --build build-quickjs
 ctest --test-dir build-quickjs --output-on-failure
+
 ```
 
-The example build produces `japic_demo_shared` and `japic_fs_shared`. The same compiled plugin can be loaded by each supported engine.
+The example build produces `japic_demo_shared`, `japic_fs_shared`, and `japic_net_shared`. The same compiled plugin can be loaded by each supported engine.
 
 The `japic_net_shared` example exposes `checkHost(host)` and verifies an exact network permission rule without opening a socket. This keeps permission evaluation separate from transport implementation and provides a safe foundation for future HTTP plugins.
 
@@ -125,13 +153,14 @@ Filesystem permission checks are deny-by-default. The filesystem example normali
 
 ## Continuous Integration
 
-GitHub Actions builds QuickJS, Hermes, JerryScript, and Duktape in separate jobs. Each job fetches its engine dependency, performs a Release build, and runs the complete CTest suite, including shared-plugin and filesystem-permission smoke tests.
+GitHub Actions builds QuickJS, Hermes, JerryScript, and Duktape in separate jobs. Each job fetches its engine dependency, performs a Release build, and runs the complete CTest suite, including shared-plugin, filesystem-permission, and network-permission smoke tests.
 
 ## Known Limitations
 
-- Only the `DIRECT` backend is currently implemented.
-- Duktape external-state cleanup is covered by a dedicated shutdown/GC smoke test; its engine-specific finalizer integration is still being refined.
-- FetchContent dependencies should be pinned to immutable commits or release archives for reproducible production builds.
-- The public ABI is experimental and may change before a stable release.
+* Only the `DIRECT` backend is currently implemented.
+* Duktape external-state cleanup is covered by a dedicated shutdown/GC smoke test; its engine-specific finalizer integration is still being refined.
+* FetchContent dependencies should be pinned to immutable commits or release archives for reproducible production builds.
+* The public ABI is experimental and may change before a stable release.
 
 `IPC_SANDBOX` and `WASM` remain planned backends built around integer handle IDs, length-delimited byte strings, and versioned VTables.
+
