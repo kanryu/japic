@@ -1,0 +1,84 @@
+option(JAPIC_ENABLE_JERRYSCRIPT "Build and bundle JerryScript" OFF)
+option(JAPIC_FETCH_JERRYSCRIPT "Fetch JerryScript from GitHub when no source dir is supplied" OFF)
+set(JAPIC_JERRYSCRIPT_SOURCE_DIR "" CACHE PATH
+    "Path to a JerryScript source tree containing CMakeLists.txt")
+set(JAPIC_JERRYSCRIPT_GIT_REPOSITORY
+    "https://github.com/jerryscript-project/jerryscript.git" CACHE STRING
+    "JerryScript Git repository used by JAPIC_FETCH_JERRYSCRIPT")
+set(JAPIC_JERRYSCRIPT_GIT_TAG "master" CACHE STRING
+    "JerryScript Git ref used by JAPIC_FETCH_JERRYSCRIPT")
+
+if(JAPIC_ENABLE_JERRYSCRIPT)
+    set(_japic_jerryscript_source_dir "${JAPIC_JERRYSCRIPT_SOURCE_DIR}")
+    if(NOT _japic_jerryscript_source_dir AND JAPIC_FETCH_JERRYSCRIPT)
+        include(FetchContent)
+        FetchContent_Declare(japic_jerryscript_src
+            GIT_REPOSITORY "${JAPIC_JERRYSCRIPT_GIT_REPOSITORY}"
+            GIT_TAG "${JAPIC_JERRYSCRIPT_GIT_TAG}"
+            GIT_SHALLOW TRUE)
+        if(POLICY CMP0169)
+            cmake_policy(PUSH)
+            cmake_policy(SET CMP0169 OLD)
+        endif()
+        FetchContent_Populate(japic_jerryscript_src)
+        if(POLICY CMP0169)
+            cmake_policy(POP)
+        endif()
+        set(_japic_jerryscript_source_dir "${japic_jerryscript_src_SOURCE_DIR}")
+    endif()
+    if(NOT _japic_jerryscript_source_dir)
+        message(FATAL_ERROR
+            "JAPIC_ENABLE_JERRYSCRIPT=ON requires JAPIC_JERRYSCRIPT_SOURCE_DIR or JAPIC_FETCH_JERRYSCRIPT=ON")
+    endif()
+
+    set(JERRY_CMDLINE OFF CACHE BOOL "" FORCE)
+    set(JERRY_CMDLINE_TEST OFF CACHE BOOL "" FORCE)
+    set(JERRY_CMDLINE_SNAPSHOT OFF CACHE BOOL "" FORCE)
+    set(JERRY_LIBFUZZER OFF CACHE BOOL "" FORCE)
+    set(JERRY_EXT OFF CACHE BOOL "" FORCE)
+    set(JERRY_MATH OFF CACHE BOOL "" FORCE)
+    set(JERRY_PORT ON CACHE BOOL "" FORCE)
+    set(UNITTESTS OFF CACHE BOOL "" FORCE)
+    set(DOCTESTS OFF CACHE BOOL "" FORCE)
+    add_subdirectory("${_japic_jerryscript_source_dir}"
+                     "${CMAKE_BINARY_DIR}/jerryscript" EXCLUDE_FROM_ALL)
+
+    if(TARGET jerry-core AND CMAKE_C_COMPILER_ID STREQUAL "GNU")
+        target_compile_options(jerry-core PRIVATE
+            -Wno-error=unterminated-string-initialization)
+    endif()
+
+    if(NOT TARGET jerry-core)
+        message(FATAL_ERROR "JerryScript build did not define the jerry-core target")
+    endif()
+    add_library(japic_jerryscript STATIC
+        "${JAPIC_SOURCE_DIR}/engines/adapter_jerryscript.c")
+    target_include_directories(japic_jerryscript PUBLIC
+        "${JAPIC_SOURCE_DIR}/include"
+        "${_japic_jerryscript_source_dir}/jerry-core/include")
+    target_link_libraries(japic_jerryscript PUBLIC jerry-core japic_loader)
+    if(TARGET jerry-port)
+        target_link_libraries(japic_jerryscript PUBLIC jerry-port)
+    endif()
+    if(JAPIC_BUILD_EXAMPLES)
+        target_link_libraries(japic_jerryscript PUBLIC japic_demo_plugin)
+    endif()
+    target_compile_features(japic_jerryscript PUBLIC c_std_99)
+
+    if(JAPIC_BUILD_EXAMPLES)
+        add_executable(japic_jerryscript_smoke
+            "${JAPIC_SOURCE_DIR}/examples/jerryscript_smoke.c")
+        target_include_directories(japic_jerryscript_smoke PRIVATE
+            "${JAPIC_SOURCE_DIR}/include"
+            "${_japic_jerryscript_source_dir}/jerry-core/include")
+        target_link_libraries(japic_jerryscript_smoke PRIVATE japic_jerryscript)
+        target_compile_features(japic_jerryscript_smoke PRIVATE c_std_99)
+        add_executable(japic_jerryscript_fs_smoke
+            "${JAPIC_SOURCE_DIR}/examples/jerryscript_fs_smoke.c")
+        target_include_directories(japic_jerryscript_fs_smoke PRIVATE
+            "${JAPIC_SOURCE_DIR}/include"
+            "${_japic_jerryscript_source_dir}/jerry-core/include")
+        target_link_libraries(japic_jerryscript_fs_smoke PRIVATE japic_jerryscript)
+        target_compile_features(japic_jerryscript_fs_smoke PRIVATE c_std_99)
+    endif()
+endif()

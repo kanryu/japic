@@ -1,0 +1,112 @@
+option(JAPIC_ENABLE_HERMES "Build and bundle Hermes through its JSI API" OFF)
+option(JAPIC_FETCH_HERMES "Fetch Hermes from GitHub when no source dir is supplied" OFF)
+set(JAPIC_HERMES_SOURCE_DIR "" CACHE PATH
+    "Path to a Hermes source tree containing CMakeLists.txt")
+set(JAPIC_HERMES_GIT_REPOSITORY "https://github.com/facebook/hermes.git" CACHE STRING
+    "Hermes Git repository used by JAPIC_FETCH_HERMES")
+set(JAPIC_HERMES_GIT_TAG "static_h" CACHE STRING
+    "Hermes Git ref used by JAPIC_FETCH_HERMES")
+
+if(JAPIC_ENABLE_HERMES)
+    set(_japic_hermes_source_dir "${JAPIC_HERMES_SOURCE_DIR}")
+    if(NOT _japic_hermes_source_dir AND JAPIC_FETCH_HERMES)
+        include(FetchContent)
+        FetchContent_Declare(japic_hermes_src
+            GIT_REPOSITORY "${JAPIC_HERMES_GIT_REPOSITORY}"
+            GIT_TAG "${JAPIC_HERMES_GIT_TAG}"
+            GIT_SHALLOW TRUE
+            GIT_SUBMODULES_RECURSE TRUE
+        )
+        if(POLICY CMP0169)
+            cmake_policy(PUSH)
+            cmake_policy(SET CMP0169 OLD)
+        endif()
+        FetchContent_Populate(japic_hermes_src)
+        if(POLICY CMP0169)
+            cmake_policy(POP)
+        endif()
+        set(_japic_hermes_source_dir "${japic_hermes_src_SOURCE_DIR}")
+    endif()
+    if(NOT _japic_hermes_source_dir)
+        message(FATAL_ERROR
+            "JAPIC_ENABLE_HERMES=ON requires JAPIC_HERMES_SOURCE_DIR or JAPIC_FETCH_HERMES=ON")
+    endif()
+
+    set(HERMES_ENABLE_TEST_SUITE OFF CACHE BOOL "" FORCE)
+    set(HERMES_ENABLE_TOOLS ON CACHE BOOL "" FORCE)
+    set(HERMES_ENABLE_NAPI OFF CACHE BOOL "" FORCE)
+    set(HERMES_BUILD_LEAN_LIBHERMES ON CACHE BOOL "" FORCE)
+    set(HERMESVM_INTERNAL_JAVASCRIPT_NATIVE OFF CACHE BOOL "" FORCE)
+    set(HERMES_ENABLE_DEBUGGER OFF CACHE BOOL "" FORCE)
+    set(HERMES_ENABLE_INTL OFF CACHE BOOL "" FORCE)
+    set(HERMES_ENABLE_CORE_EXTENSIONS OFF CACHE BOOL "" FORCE)
+    set(HERMES_ENABLE_CONTRIB_EXTENSIONS OFF CACHE BOOL "" FORCE)
+    if(WIN32)
+        add_compile_definitions(_USE_MATH_DEFINES)
+    endif()
+    add_subdirectory("${_japic_hermes_source_dir}" "${CMAKE_BINARY_DIR}/hermes" EXCLUDE_FROM_ALL)
+
+    if(TARGET LLVHSupport_obj)
+        target_include_directories(LLVHSupport_obj PRIVATE
+            "${_japic_hermes_source_dir}/external/llvh/lib/Support")
+    endif()
+    if(WIN32 AND NOT MSVC)
+        add_library(japic_hermes_windows_compat STATIC
+            "${JAPIC_SOURCE_DIR}/engines/hermes_windows_compat.cpp")
+        target_include_directories(japic_hermes_windows_compat PRIVATE
+            "${_japic_hermes_source_dir}/external/llvh/include")
+        target_compile_features(japic_hermes_windows_compat PRIVATE cxx_std_17)
+        foreach(_japic_hermes_target hermesc shermes)
+            if(TARGET ${_japic_hermes_target})
+                target_link_libraries(${_japic_hermes_target}
+                    japic_hermes_windows_compat)
+            endif()
+        endforeach()
+        foreach(_japic_hermes_target hermesvm_a hermesvm)
+            if(TARGET ${_japic_hermes_target})
+                target_link_libraries(${_japic_hermes_target} PUBLIC
+                    japic_hermes_windows_compat)
+            endif()
+        endforeach()
+    endif()
+    if(TARGET hermesc AND TARGET LLVHSupport)
+        target_link_libraries(hermesc LLVHSupport)
+    endif()
+
+    if(TARGET hermesvm_a)
+        set(_japic_hermes_target hermesvm_a)
+    elseif(TARGET hermesvm)
+        set(_japic_hermes_target hermesvm)
+    else()
+        message(FATAL_ERROR "Hermes build did not define hermesvm_a or hermesvm")
+    endif()
+
+    add_library(japic_hermes STATIC "${JAPIC_SOURCE_DIR}/engines/adapter_hermes.cpp")
+    target_include_directories(japic_hermes PUBLIC
+        "${JAPIC_SOURCE_DIR}/include"
+        "${_japic_hermes_source_dir}/API"
+        "${_japic_hermes_source_dir}/include")
+    target_link_libraries(japic_hermes PUBLIC ${_japic_hermes_target} japic_loader)
+    if(JAPIC_BUILD_EXAMPLES)
+        target_link_libraries(japic_hermes PUBLIC japic_demo_plugin)
+    endif()
+    target_compile_features(japic_hermes PUBLIC cxx_std_17)
+
+    if(JAPIC_BUILD_EXAMPLES)
+        add_executable(japic_hermes_smoke "${JAPIC_SOURCE_DIR}/examples/hermes_smoke.cpp")
+        target_include_directories(japic_hermes_smoke PRIVATE
+            "${JAPIC_SOURCE_DIR}/include"
+            "${_japic_hermes_source_dir}/API"
+            "${_japic_hermes_source_dir}/include")
+        target_link_libraries(japic_hermes_smoke PRIVATE japic_hermes)
+        target_compile_features(japic_hermes_smoke PRIVATE cxx_std_17)
+        add_executable(japic_hermes_fs_smoke
+            "${JAPIC_SOURCE_DIR}/examples/hermes_fs_smoke.cpp")
+        target_include_directories(japic_hermes_fs_smoke PRIVATE
+            "${JAPIC_SOURCE_DIR}/include"
+            "${_japic_hermes_source_dir}/API"
+            "${_japic_hermes_source_dir}/include")
+        target_link_libraries(japic_hermes_fs_smoke PRIVATE japic_hermes)
+        target_compile_features(japic_hermes_fs_smoke PRIVATE cxx_std_17)
+    endif()
+endif()

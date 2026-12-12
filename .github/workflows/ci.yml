@@ -1,0 +1,56 @@
+name: japic CI
+
+on:
+  push:
+  pull_request:
+
+concurrency:
+  group: japic-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: QuickJS
+            args: >-
+              -DJAPIC_ENABLE_QUICKJS=ON
+              -DJAPIC_FETCH_QUICKJS=ON
+          - name: Hermes
+            args: >-
+              -DJAPIC_ENABLE_HERMES=ON
+              -DJAPIC_FETCH_HERMES=ON
+          - name: JerryScript
+            args: >-
+              -DJAPIC_ENABLE_JERRYSCRIPT=ON
+              -DJAPIC_FETCH_JERRYSCRIPT=ON
+          - name: Duktape
+            args: >-
+              -DJAPIC_ENABLE_DUKTAPE=ON
+              -DJAPIC_FETCH_DUKTAPE=ON
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up CMake
+        uses: lukka/get-cmake@latest
+
+      - name: Configure
+        run: >-
+          cmake -S . -B build -G Ninja
+          -DCMAKE_BUILD_TYPE=Release
+          -DJAPIC_BUILD_EXAMPLES=ON
+          -DJAPIC_BUILD_ENGINE_STUBS=ON
+          ${{ matrix.args }}
+
+      - name: Build
+        run: cmake --build build --parallel 2
+
+      - name: Test
+        run: ctest --test-dir build --build-config Release --output-on-failure

@@ -1,0 +1,71 @@
+option(JAPIC_ENABLE_QUICKJS "Build and bundle QuickJS" OFF)
+option(JAPIC_FETCH_QUICKJS "Fetch QuickJS from GitHub when no source dir is supplied" OFF)
+set(JAPIC_QUICKJS_SOURCE_DIR "" CACHE PATH
+    "Path to a QuickJS source tree containing quickjs.c and quickjs.h")
+set(JAPIC_QUICKJS_GIT_REPOSITORY "https://github.com/bellard/quickjs.git" CACHE STRING
+    "QuickJS Git repository used by JAPIC_FETCH_QUICKJS")
+set(JAPIC_QUICKJS_GIT_TAG "master" CACHE STRING
+    "QuickJS Git ref used by JAPIC_FETCH_QUICKJS; pin a commit for reproducible builds")
+
+if(JAPIC_ENABLE_QUICKJS)
+    set(_japic_quickjs_source_dir "${JAPIC_QUICKJS_SOURCE_DIR}")
+    if(NOT _japic_quickjs_source_dir AND JAPIC_FETCH_QUICKJS)
+        include(FetchContent)
+        FetchContent_Declare(japic_quickjs_src
+            GIT_REPOSITORY "${JAPIC_QUICKJS_GIT_REPOSITORY}"
+            GIT_TAG "${JAPIC_QUICKJS_GIT_TAG}"
+            GIT_SHALLOW TRUE)
+        if(POLICY CMP0169)
+            cmake_policy(PUSH)
+            cmake_policy(SET CMP0169 OLD)
+        endif()
+        FetchContent_Populate(japic_quickjs_src)
+        if(POLICY CMP0169)
+            cmake_policy(POP)
+        endif()
+        set(_japic_quickjs_source_dir "${japic_quickjs_src_SOURCE_DIR}")
+    endif()
+    if(NOT _japic_quickjs_source_dir)
+        message(FATAL_ERROR
+            "JAPIC_ENABLE_QUICKJS=ON requires JAPIC_QUICKJS_SOURCE_DIR or JAPIC_FETCH_QUICKJS=ON")
+    endif()
+    foreach(_japic_quickjs_file quickjs.c dtoa.c libregexp.c libunicode.c cutils.c)
+        if(NOT EXISTS "${_japic_quickjs_source_dir}/${_japic_quickjs_file}")
+            message(FATAL_ERROR
+                "Missing QuickJS source: ${_japic_quickjs_source_dir}/${_japic_quickjs_file}")
+        endif()
+    endforeach()
+
+    add_library(japic_quickjs STATIC
+        "${_japic_quickjs_source_dir}/quickjs.c"
+        "${_japic_quickjs_source_dir}/dtoa.c"
+        "${_japic_quickjs_source_dir}/libregexp.c"
+        "${_japic_quickjs_source_dir}/libunicode.c"
+        "${_japic_quickjs_source_dir}/cutils.c"
+        "${JAPIC_SOURCE_DIR}/examples/japic_env_module.c"
+        "${JAPIC_SOURCE_DIR}/engines/quickjs_bundle.c"
+        "${JAPIC_SOURCE_DIR}/engines/adapter_quickjs.c")
+    target_include_directories(japic_quickjs PUBLIC
+        "${JAPIC_SOURCE_DIR}/include"
+        "${_japic_quickjs_source_dir}")
+    target_link_libraries(japic_quickjs PUBLIC japic_direct japic_loader)
+    if(JAPIC_BUILD_EXAMPLES)
+        target_link_libraries(japic_quickjs PUBLIC japic_demo_plugin)
+    endif()
+    target_compile_features(japic_quickjs PUBLIC c_std_99)
+    target_compile_definitions(japic_quickjs PRIVATE CONFIG_VERSION="japic")
+
+    if(JAPIC_BUILD_EXAMPLES)
+        add_executable(japic_quickjs_smoke "${JAPIC_SOURCE_DIR}/examples/quickjs_smoke.c")
+        target_include_directories(japic_quickjs_smoke PRIVATE
+            "${JAPIC_SOURCE_DIR}/include")
+        target_link_libraries(japic_quickjs_smoke PRIVATE japic_quickjs)
+        target_compile_features(japic_quickjs_smoke PRIVATE c_std_99)
+        add_executable(japic_quickjs_fs_smoke
+            "${JAPIC_SOURCE_DIR}/examples/quickjs_fs_smoke.c")
+        target_include_directories(japic_quickjs_fs_smoke PRIVATE
+            "${JAPIC_SOURCE_DIR}/include")
+        target_link_libraries(japic_quickjs_fs_smoke PRIVATE japic_quickjs)
+        target_compile_features(japic_quickjs_fs_smoke PRIVATE c_std_99)
+    endif()
+endif()

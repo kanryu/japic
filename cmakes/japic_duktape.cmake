@@ -1,0 +1,63 @@
+option(JAPIC_ENABLE_DUKTAPE "Build and bundle Duktape" OFF)
+option(JAPIC_FETCH_DUKTAPE "Fetch Duktape from GitHub when no source dir is supplied" OFF)
+set(JAPIC_DUKTAPE_SOURCE_DIR "" CACHE PATH
+    "Path to a Duktape source tree containing src/duktape.c and src/duktape.h")
+set(JAPIC_DUKTAPE_GIT_REPOSITORY "https://github.com/svaarala/duktape.git" CACHE STRING
+    "Duktape Git repository used by JAPIC_FETCH_DUKTAPE")
+set(JAPIC_DUKTAPE_GIT_TAG "v2.7.0" CACHE STRING
+    "Duktape Git ref used by JAPIC_FETCH_DUKTAPE")
+set(JAPIC_DUKTAPE_URL "https://github.com/svaarala/duktape/releases/download/v2.7.0/duktape-2.7.0.tar.xz" CACHE STRING
+    "Duktape release archive used by JAPIC_FETCH_DUKTAPE")
+
+if(JAPIC_ENABLE_DUKTAPE)
+    set(_japic_duktape_source_dir "${JAPIC_DUKTAPE_SOURCE_DIR}")
+    if(NOT _japic_duktape_source_dir AND JAPIC_FETCH_DUKTAPE)
+        include(FetchContent)
+        FetchContent_Declare(japic_duktape_src
+            URL "${JAPIC_DUKTAPE_URL}")
+        if(POLICY CMP0169)
+            cmake_policy(PUSH)
+            cmake_policy(SET CMP0169 OLD)
+        endif()
+        FetchContent_Populate(japic_duktape_src)
+        if(POLICY CMP0169)
+            cmake_policy(POP)
+        endif()
+        set(_japic_duktape_source_dir "${japic_duktape_src_SOURCE_DIR}")
+    endif()
+    if(NOT _japic_duktape_source_dir)
+        message(FATAL_ERROR
+            "JAPIC_ENABLE_DUKTAPE=ON requires JAPIC_DUKTAPE_SOURCE_DIR or JAPIC_FETCH_DUKTAPE=ON")
+    endif()
+    if(NOT EXISTS "${_japic_duktape_source_dir}/src/duktape.c" OR
+       NOT EXISTS "${_japic_duktape_source_dir}/src/duktape.h")
+        message(FATAL_ERROR "Duktape source tree must contain src/duktape.c and src/duktape.h")
+    endif()
+
+    add_library(japic_duktape STATIC
+        "${_japic_duktape_source_dir}/src/duktape.c"
+        "${JAPIC_SOURCE_DIR}/engines/adapter_duktape.c")
+    target_include_directories(japic_duktape PUBLIC
+        "${JAPIC_SOURCE_DIR}/include"
+        "${_japic_duktape_source_dir}/src")
+    target_link_libraries(japic_duktape PUBLIC japic_direct japic_loader)
+    if(JAPIC_BUILD_EXAMPLES)
+        target_link_libraries(japic_duktape PUBLIC japic_demo_plugin)
+    endif()
+    target_compile_features(japic_duktape PUBLIC c_std_99)
+
+    if(JAPIC_BUILD_EXAMPLES)
+        add_executable(japic_duktape_smoke
+            "${JAPIC_SOURCE_DIR}/examples/duktape_smoke.c")
+        target_include_directories(japic_duktape_smoke PRIVATE
+            "${JAPIC_SOURCE_DIR}/include")
+        target_link_libraries(japic_duktape_smoke PRIVATE japic_duktape)
+        target_compile_features(japic_duktape_smoke PRIVATE c_std_99)
+        add_executable(japic_duktape_fs_smoke
+            "${JAPIC_SOURCE_DIR}/examples/duktape_fs_smoke.c")
+        target_include_directories(japic_duktape_fs_smoke PRIVATE
+            "${JAPIC_SOURCE_DIR}/include")
+        target_link_libraries(japic_duktape_fs_smoke PRIVATE japic_duktape)
+        target_compile_features(japic_duktape_fs_smoke PRIVATE c_std_99)
+    endif()
+endif()
