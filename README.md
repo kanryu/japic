@@ -121,24 +121,44 @@ Duktape is fetched as a generated v2.7.0 release archive. A local Duktape source
 
 ## Build and Test
 
-The default build runs the core ABI, permission, plugin, and loader tests:
+The CMake integration can bundle a JavaScript engine into the build by enabling
+the corresponding option. CMake fetches the engine source with `FetchContent`,
+builds the adapter and `japic` runtime together, and exposes the resulting
+engine-enabled target for straightforward application integration. This keeps
+the application-side setup to a small set of CMake options while preserving
+the common C ABI for plugins.
 
-```sh
-cmake -S . -B build
-cmake --build build
-ctest --test-dir build --output-on-failure
-
-```
-
-Enable an engine with its corresponding CMake options. For example:
+For example, the following configuration bundles QuickJS:
 
 ```sh
 cmake -S . -B build-quickjs \
   -DJAPIC_ENABLE_QUICKJS=ON \
   -DJAPIC_FETCH_QUICKJS=ON
 cmake --build build-quickjs
-ctest --test-dir build-quickjs --output-on-failure
 
+```
+
+Use the corresponding options to bundle Hermes, JerryScript, or Duktape:
+
+```sh
+cmake -S . -B build-hermes \
+  -DJAPIC_ENABLE_HERMES=ON \
+  -DJAPIC_FETCH_HERMES=ON
+
+cmake -S . -B build-jerryscript \
+  -DJAPIC_ENABLE_JERRYSCRIPT=ON \
+  -DJAPIC_FETCH_JERRYSCRIPT=ON
+
+cmake -S . -B build-duktape \
+  -DJAPIC_ENABLE_DUKTAPE=ON \
+  -DJAPIC_FETCH_DUKTAPE=ON
+
+```
+
+Run the complete test suite for an engine-enabled build with:
+
+```sh
+ctest --test-dir build-quickjs --output-on-failure
 ```
 
 The example build produces `japic_demo_shared`, `japic_fs_shared`, and `japic_net_shared`. The same compiled plugin can be loaded by each supported engine.
