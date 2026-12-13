@@ -41,12 +41,29 @@ if(JAPIC_ENABLE_DUKTAPE)
         "${JAPIC_SOURCE_DIR}/include"
         "${_japic_duktape_source_dir}/src")
     target_link_libraries(japic_duktape PUBLIC japic_direct japic_loader)
+    if(UNIX)
+        find_library(JAPIC_DUKTAPE_MATH_LIBRARY m)
+        if(JAPIC_DUKTAPE_MATH_LIBRARY)
+            target_link_libraries(japic_duktape PUBLIC
+                "${JAPIC_DUKTAPE_MATH_LIBRARY}")
+        endif()
+    endif()
     if(JAPIC_BUILD_EXAMPLES)
         target_link_libraries(japic_duktape PUBLIC japic_demo_plugin)
     endif()
     target_compile_features(japic_duktape PUBLIC c_std_99)
 
-    if(JAPIC_BUILD_EXAMPLES)
+    if(JAPIC_BACKEND STREQUAL "IPC_SANDBOX")
+        add_executable(japic_ipc_worker_duktape
+            "${JAPIC_SOURCE_DIR}/examples/japic_ipc_worker_duktape.c")
+        target_include_directories(japic_ipc_worker_duktape PRIVATE
+            "${JAPIC_SOURCE_DIR}/include" "${_japic_duktape_source_dir}/src")
+        target_link_libraries(japic_ipc_worker_duktape PRIVATE
+            japic_ipc_worker_runtime japic_duktape)
+        target_compile_features(japic_ipc_worker_duktape PRIVATE c_std_99)
+    endif()
+
+    if(JAPIC_BACKEND STREQUAL "DIRECT" AND JAPIC_BUILD_EXAMPLES)
         add_executable(japic_duktape_smoke
             "${JAPIC_SOURCE_DIR}/examples/duktape_smoke.c")
         target_include_directories(japic_duktape_smoke PRIVATE

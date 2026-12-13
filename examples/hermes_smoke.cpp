@@ -1,5 +1,6 @@
 #include <jsi/jsi.h>
 #include "japic_loader.h"
+#include "hermes_script_buffer.h"
 
 #include <iostream>
 #include <memory>
@@ -18,7 +19,7 @@ static bool check(facebook::jsi::Runtime &runtime, const char *name,
 {
     try {
         auto value = runtime.evaluateJavaScript(
-            std::make_shared<facebook::jsi::StringBuffer>(source), name);
+            std::make_shared<JapicHermesScriptBuffer>(source), name);
         bool result = value.asBool();
         std::cout << (result ? "[PASS] " : "[FAIL] ") << name << '\n';
         return result;
@@ -33,7 +34,7 @@ static bool check_throws(facebook::jsi::Runtime &runtime, const char *name,
 {
     try {
         runtime.evaluateJavaScript(
-            std::make_shared<facebook::jsi::StringBuffer>(source), name);
+            std::make_shared<JapicHermesScriptBuffer>(source), name);
         std::cout << "[FAIL] " << name << " (no exception)\n";
         return false;
     } catch (const facebook::jsi::JSError &) {

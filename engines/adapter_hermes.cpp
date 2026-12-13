@@ -3,8 +3,10 @@
 
 #include "japic.h"
 #include "japic_loader.h"
+#include "hermes_script_buffer.h"
 
 #include <cstring>
+#include <cstdlib>
 #include <memory>
 #include <new>
 #include <stdexcept>
@@ -448,6 +450,64 @@ std::unique_ptr<Runtime> create_runtime_with_plugin(
 
 std::unique_ptr<Runtime> create_runtime() {
     return create_runtime_with_plugin(nullptr, nullptr, nullptr);
+}
+
+static HermesStateHolder *holder_from_runtime(Runtime &runtime) {
+    try {
+        Value holder_value = runtime.global().getProperty(runtime,
+                                                          "__japicHermesState");
+        if (!holder_value.isObject()) return nullptr;
+        std::shared_ptr<HermesStateHolder> holder =
+            holder_value.asObject(runtime).getHostObject<HermesStateHolder>(runtime);
+        return holder == nullptr ? nullptr : holder.get();
+    } catch (...) {
+        return nullptr;
+    }
+}
+
+japic_env_t *get_env(Runtime &runtime) {
+    HermesStateHolder *holder = holder_from_runtime(runtime);
+    return holder == nullptr || holder->state == nullptr
+        ? nullptr : &holder->state->env;
+}
+
+japic_status_t eval(Runtime &runtime, japic_handle_t target, const char *script,
+                    size_t script_size, uint8_t **result, size_t *result_size) {
+    HermesStateHolder *holder;
+    Value *target_value;
+    std::string text;
+    uint8_t *copy;
+    if (script == nullptr || result == nullptr || result_size == nullptr)
+        return JAPIC_ERR_INVALID_ARGUMENT;
+    *result = nullptr;
+    *result_size = 0;
+    holder = holder_from_runtime(runtime);
+    if (holder == nullptr || holder->state == nullptr) return JAPIC_ERR_ENGINE;
+    try {
+        if (target != JAPIC_INVALID_HANDLE) {
+            target_value = get_value(holder->state.get(), target);
+            if (target_value == nullptr) return JAPIC_ERR_INVALID_ARGUMENT;
+            runtime.global().setProperty(runtime, "__japic_eval_target",
+                                          Value(runtime, *target_value));
+        }
+        std::shared_ptr<const Buffer> source =
+            std::make_shared<JapicHermesScriptBuffer>(script, script_size);
+        Value value = runtime.evaluateJavaScript(
+            source,
+            "<japic-ipc>");
+        text = value.toString(runtime).utf8(runtime);
+        copy = static_cast<uint8_t *>(std::malloc(text.size() + 1u));
+        if (copy == nullptr) return JAPIC_ERR_OUT_OF_MEMORY;
+        std::memcpy(copy, text.data(), text.size());
+        copy[text.size()] = 0;
+        *result = copy;
+        *result_size = text.size();
+        return JAPIC_OK;
+    } catch (const std::bad_alloc &) {
+        return JAPIC_ERR_OUT_OF_MEMORY;
+    } catch (...) {
+        return JAPIC_ERR_ENGINE;
+    }
 }
 
 } // namespace japic_hermes

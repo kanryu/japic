@@ -1,6 +1,7 @@
 #include "japic_loader.h"
 #include "japic_permissions.h"
 #include <jsi/jsi.h>
+#include "hermes_script_buffer.h"
 #include <iostream>
 #include <memory>
 #include <string>
@@ -10,18 +11,14 @@ std::unique_ptr<facebook::jsi::Runtime> create_runtime_with_plugin(
     const char *, japic_plugin_handle_t *, const japic_permissions_t *);
 }
 
-static std::string slash_path(std::string path)
-{
-    for (char &value : path) if (value == '\\') value = '/';
-    return path;
-}
-
 int main(int argc, char **argv)
 {
     if (argc != 3) return 1;
     try {
-        std::string path = slash_path(argv[2]);
-        std::string root = path.substr(0, path.find_last_of('/'));
+        std::string path(argv[2]);
+        for (char &value : path) if (value == '\\') value = '/';
+        const size_t separator = path.find_last_of('/');
+        std::string root(path.data(), separator);
         japic_permissions_t permissions;
         japic_permissions_init(&permissions);
         if (!japic_permissions_allow_fs(&permissions, root.c_str())) return 2;
@@ -30,12 +27,14 @@ int main(int argc, char **argv)
             argv[1], &loaded, &permissions);
         auto eval = [&](const std::string &source) {
             return runtime->evaluateJavaScript(
-                std::make_shared<facebook::jsi::StringBuffer>(source), "fs-smoke");
+                std::make_shared<JapicHermesScriptBuffer>(source), "fs-smoke");
         };
         bool success = false;
         try {
-            auto value = eval("japicDemo.readFile(\"" + path +
-                              "\") === \"japic filesystem fixture\\n\"");
+            std::string script("japicDemo.readFile(\"");
+            script.append(path);
+            script.append("\") === \"japic filesystem fixture\\n\"");
+            auto value = eval(script);
             success = value.asBool();
         } catch (...) { success = false; }
         try {

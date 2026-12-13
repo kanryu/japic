@@ -58,7 +58,7 @@ All four engines are independently built and tested in CI against the same share
 ## Core Architecture
 
 * **Versioned C ABI & Forward Compatibility:** `japic_vtable_t`, `japic_env_t`, and `japic_plugin_t` carry `abi_version` and `struct_size` metadata. Safe dispatcher helpers (`japic_begin_scope()`, `japic_create_object()`, `japic_get_external()`, etc.) check `struct_size` and return `JAPIC_ERR_UNSUPPORTED` when called against older implementations.
-* **Engine-Independent Handles & Scopes:** Engine values are abstracted as integer handle IDs (`japic_handle_t`) managed via `japic_begin_scope()` / `japic_end_scope()`, with length-delimited byte strings (`japic_bytes_t`). This keeps the ABI binary-safe and prepares the ground for future `IPC_SANDBOX` and `WASM` backends.
+* **Engine-Independent Handles & Scopes:** Engine values are abstracted as integer handle IDs (`japic_handle_t`) managed via `japic_begin_scope()` / `japic_end_scope()`, with length-delimited byte strings (`japic_bytes_t`). This keeps the ABI binary-safe for both `DIRECT` and `IPC_SANDBOX` execution.
 * **External State & Lifecycle Management:** Native C structs can be bound to JavaScript objects with `japic_attach_external()` / `japic_get_external()`, running user-supplied finalizers on cleanup. Hosts validate plugins with `japic_plugin_validate()` and tear them down cleanly with `japic_plugin_shutdown()`.
 * **Cross-Platform Dynamic Loader:** `include/japic_loader.h` wraps `LoadLibraryA` / `GetProcAddress` on Windows and `dlopen` / `dlsym` on POSIX to load shared plugins exporting `japic_plugin_entry`.
 * **Default-Deny Permissions:** `japic_permissions_t` is a fixed-size, allocation-free ruleset attached to `japic_env_t`. OS plugins call `japic_env_check_fs()` (directory-boundary matching) and `japic_env_check_net()` (exact `host[:port]` matching). Calls are denied whenever no permission context is bound.
@@ -139,10 +139,11 @@ cmake -S . -B build-quickjs \
   -DJAPIC_FETCH_QUICKJS=ON
 ```
 
-`IPC_SANDBOX` and its optional TCP transport now build the standalone IPC
-framing layer (`japic_ipc`) and its protocol test. Engine bundles remain
-disabled in this mode until the host/worker runtime is added, so an IPC
-request cannot silently fall back to in-process execution.
+`IPC_SANDBOX` and its optional TCP transport build the standalone IPC framing
+layer (`japic_ipc`) and the engine-specific worker runtime. The host process
+contains the IPC proxy, while the selected engine and native plugins are
+loaded only by the worker process. This keeps `DIRECT` and `IPC_SANDBOX`
+mutually exclusive at configure time.
 
 The IPC layer also provides a platform-specific loopback transport: POSIX
 uses `socketpair(AF_UNIX, SOCK_STREAM, 0, ...)`, while Windows uses a pair of
@@ -158,6 +159,26 @@ The `japic_ipc_worker` smoke worker and platform-specific process wrapper
 exercise the complete control-plane lifecycle across a real process boundary:
 the host listens and launches the worker, performs `HELLO` and `PING`, sends
 `SHUTDOWN`, and waits for the worker's exit status.
+
+For an IPC worker build, enable one engine and run the complete integration
+suite as follows:
+
+```sh
+cmake -S . -B build-ipc-hermes \
+  -DJAPIC_BACKEND=IPC_SANDBOX \
+  -DJAPIC_ENABLE_HERMES=ON \
+  -DJAPIC_FETCH_HERMES=ON \
+  -DJAPIC_BUILD_EXAMPLES=ON
+cmake --build build-ipc-hermes
+ctest --test-dir build-ipc-hermes --output-on-failure
+```
+
+The worker-specific CTest groups cover control-plane messages, EVAL,
+shared-plugin loading, and filesystem/network permissions. The same tests are
+registered for QuickJS, Hermes, JerryScript, and (when generated Duktape
+sources are available) Duktape. The test implementations use the common IPC
+backend API; their historical `test_ipc_quickjs_*` filenames do not imply a
+QuickJS dependency.
 
 For example, the following configuration bundles QuickJS:
 
@@ -204,14 +225,14 @@ Filesystem permission checks are deny-by-default. The filesystem example normali
 
 ## Continuous Integration
 
-GitHub Actions builds QuickJS, Hermes, JerryScript, and Duktape in separate jobs. Each job fetches its engine dependency, performs a Release build, and runs the complete CTest suite, including shared-plugin, filesystem-permission, and network-permission smoke tests.
+GitHub Actions runs a matrix for QuickJS, Hermes, JerryScript, and Duktape in both `DIRECT` and `IPC_SANDBOX` modes. Each job fetches its engine dependency, performs a Release build, and runs the complete CTest suite, including control-plane, EVAL, shared-plugin, filesystem-permission, and network-permission tests.
 
 ## Known Limitations
 
-* Only the `DIRECT` backend is currently implemented.
 * Duktape external-state cleanup is covered by a dedicated shutdown/GC smoke test; its engine-specific finalizer integration is still being refined.
 * FetchContent dependencies should be pinned to immutable commits or release archives for reproducible production builds.
 * The public ABI is experimental and may change before a stable release.
 
-`IPC_SANDBOX` and `WASM` remain planned backends built around integer handle IDs, length-delimited byte strings, and versioned VTables.
+The `WASM` backend remains a future extension built around the same integer
+handle IDs, length-delimited byte strings, and versioned VTables.
 

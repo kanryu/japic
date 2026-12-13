@@ -17,19 +17,43 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - name: QuickJS
+          - name: QuickJS DIRECT
+            backend: DIRECT
             args: >-
               -DJAPIC_ENABLE_QUICKJS=ON
               -DJAPIC_FETCH_QUICKJS=ON
-          - name: Hermes
+          - name: QuickJS IPC_SANDBOX
+            backend: IPC_SANDBOX
+            args: >-
+              -DJAPIC_ENABLE_QUICKJS=ON
+              -DJAPIC_FETCH_QUICKJS=ON
+          - name: Hermes DIRECT
+            backend: DIRECT
             args: >-
               -DJAPIC_ENABLE_HERMES=ON
               -DJAPIC_FETCH_HERMES=ON
-          - name: JerryScript
+          - name: Hermes IPC_SANDBOX
+            backend: IPC_SANDBOX
+            args: >-
+              -DJAPIC_ENABLE_HERMES=ON
+              -DJAPIC_FETCH_HERMES=ON
+          - name: JerryScript DIRECT
+            backend: DIRECT
             args: >-
               -DJAPIC_ENABLE_JERRYSCRIPT=ON
               -DJAPIC_FETCH_JERRYSCRIPT=ON
-          - name: Duktape
+          - name: JerryScript IPC_SANDBOX
+            backend: IPC_SANDBOX
+            args: >-
+              -DJAPIC_ENABLE_JERRYSCRIPT=ON
+              -DJAPIC_FETCH_JERRYSCRIPT=ON
+          - name: Duktape DIRECT
+            backend: DIRECT
+            args: >-
+              -DJAPIC_ENABLE_DUKTAPE=ON
+              -DJAPIC_FETCH_DUKTAPE=ON
+          - name: Duktape IPC_SANDBOX
+            backend: IPC_SANDBOX
             args: >-
               -DJAPIC_ENABLE_DUKTAPE=ON
               -DJAPIC_FETCH_DUKTAPE=ON
@@ -45,6 +69,7 @@ jobs:
         run: >-
           cmake -S . -B build -G Ninja
           -DCMAKE_BUILD_TYPE=Release
+          -DJAPIC_BACKEND=${{ matrix.backend }}
           -DJAPIC_BUILD_EXAMPLES=ON
           -DJAPIC_BUILD_ENGINE_STUBS=ON
           ${{ matrix.args }}

@@ -1,6 +1,8 @@
 #include "japic_loader.h"
 #include "japic_permissions.h"
 #include <jsi/jsi.h>
+#include "hermes_script_buffer.h"
+#include <cstring>
 #include <iostream>
 #include <memory>
 
@@ -14,7 +16,7 @@ int main(int argc, char **argv)
     japic_plugin_handle_t loaded = {0};
     try {
         auto runtime = japic_hermes::create_runtime_with_plugin(argv[1], &loaded, &permissions);
-        auto eval = [&](const char *source) { return runtime->evaluateJavaScript(std::make_shared<facebook::jsi::StringBuffer>(source), "net-smoke"); };
+        auto eval = [&](const char *source) { return runtime->evaluateJavaScript(std::make_shared<JapicHermesScriptBuffer>(source, std::strlen(source)), "net-smoke"); };
         bool success = eval("japicDemo.checkHost('example.com:443') === 'allowed'").asBool();
         try { (void)eval("japicDemo.checkHost('example.com:80')"); success = false; } catch (...) {}
         try { (void)eval("japicDemo.checkHost('example.com\\u0000:443')"); success = false; } catch (...) {}

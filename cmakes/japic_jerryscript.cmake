@@ -65,7 +65,18 @@ if(JAPIC_ENABLE_JERRYSCRIPT)
     endif()
     target_compile_features(japic_jerryscript PUBLIC c_std_99)
 
-    if(JAPIC_BUILD_EXAMPLES)
+    if(JAPIC_BACKEND STREQUAL "IPC_SANDBOX")
+        add_executable(japic_ipc_worker_jerryscript
+            "${JAPIC_SOURCE_DIR}/examples/japic_ipc_worker_jerryscript.c")
+        target_include_directories(japic_ipc_worker_jerryscript PRIVATE
+            "${JAPIC_SOURCE_DIR}/include"
+            "${_japic_jerryscript_source_dir}/jerry-core/include")
+        target_link_libraries(japic_ipc_worker_jerryscript PRIVATE
+            japic_ipc_worker_runtime japic_jerryscript)
+        target_compile_features(japic_ipc_worker_jerryscript PRIVATE c_std_99)
+    endif()
+
+    if(JAPIC_BACKEND STREQUAL "DIRECT" AND JAPIC_BUILD_EXAMPLES)
         add_executable(japic_jerryscript_smoke
             "${JAPIC_SOURCE_DIR}/examples/jerryscript_smoke.c")
         target_include_directories(japic_jerryscript_smoke PRIVATE

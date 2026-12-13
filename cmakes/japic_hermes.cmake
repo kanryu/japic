@@ -84,6 +84,7 @@ if(JAPIC_ENABLE_HERMES)
     add_library(japic_hermes STATIC "${JAPIC_SOURCE_DIR}/engines/adapter_hermes.cpp")
     target_include_directories(japic_hermes PUBLIC
         "${JAPIC_SOURCE_DIR}/include"
+        "${JAPIC_SOURCE_DIR}/examples"
         "${_japic_hermes_source_dir}/API"
         "${_japic_hermes_source_dir}/include")
     target_link_libraries(japic_hermes PUBLIC ${_japic_hermes_target} japic_loader)
@@ -92,7 +93,19 @@ if(JAPIC_ENABLE_HERMES)
     endif()
     target_compile_features(japic_hermes PUBLIC cxx_std_17)
 
-    if(JAPIC_BUILD_EXAMPLES)
+    if(JAPIC_BACKEND STREQUAL "IPC_SANDBOX")
+        add_executable(japic_ipc_worker_hermes
+            "${JAPIC_SOURCE_DIR}/examples/japic_ipc_worker_hermes.cpp")
+        target_include_directories(japic_ipc_worker_hermes PRIVATE
+            "${JAPIC_SOURCE_DIR}/include"
+            "${_japic_hermes_source_dir}/API"
+            "${_japic_hermes_source_dir}/include")
+        target_link_libraries(japic_ipc_worker_hermes PRIVATE
+            japic_ipc_worker_runtime japic_hermes)
+        target_compile_features(japic_ipc_worker_hermes PRIVATE cxx_std_17)
+    endif()
+
+    if(JAPIC_BACKEND STREQUAL "DIRECT" AND JAPIC_BUILD_EXAMPLES)
         add_executable(japic_hermes_smoke "${JAPIC_SOURCE_DIR}/examples/hermes_smoke.cpp")
         target_include_directories(japic_hermes_smoke PRIVATE
             "${JAPIC_SOURCE_DIR}/include"
