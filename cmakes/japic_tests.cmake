@@ -59,6 +59,23 @@ if(BUILD_TESTING)
                              "$<TARGET_FILE:japic_ipc_worker_quickjs>"
                              "$<TARGET_FILE:japic_demo_shared>")
         endif()
+        if(TARGET japic_fs_shared AND TARGET japic_net_shared)
+            add_executable(japic_ipc_quickjs_permissions_test
+                "${JAPIC_SOURCE_DIR}/tests/test_ipc_quickjs_permissions.c")
+            target_include_directories(japic_ipc_quickjs_permissions_test PRIVATE
+                "${JAPIC_SOURCE_DIR}/include")
+            target_link_libraries(japic_ipc_quickjs_permissions_test PRIVATE
+                japic_ipc japic_direct)
+            target_compile_features(japic_ipc_quickjs_permissions_test PRIVATE c_std_99)
+            add_test(NAME japic.ipc_quickjs_permissions
+                     COMMAND japic_ipc_quickjs_permissions_test
+                             "$<TARGET_FILE:japic_ipc_worker_quickjs>"
+                             "$<TARGET_FILE:japic_fs_shared>"
+                             "${JAPIC_SOURCE_DIR}/examples"
+                             "${JAPIC_SOURCE_DIR}/examples/japic_fs_fixture.txt"
+                             "${JAPIC_SOURCE_DIR}/CMakeLists.txt"
+                             "$<TARGET_FILE:japic_net_shared>")
+        endif()
     endif()
 
     add_executable(japic_abi_test "${JAPIC_SOURCE_DIR}/tests/test_abi.c")

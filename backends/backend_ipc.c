@@ -295,6 +295,47 @@ japic_status_t japic_ipc_init(japic_env_t *env, japic_ipc_transport_t *transport
     return JAPIC_OK;
 }
 
+japic_status_t japic_ipc_init_with_permissions(
+    japic_env_t *env, japic_ipc_transport_t *transport,
+    const japic_permissions_t *permissions)
+{
+    uint8_t *payload;
+    size_t capacity = 8u + 2u * JAPIC_MAX_PERMISSION_RULES *
+        (4u + JAPIC_PERMISSION_TEXT_SIZE);
+    size_t i;
+    japic_ipc_rpc_writer_t writer;
+    japic_status_t status;
+    japic_handle_t ignored;
+
+    status = japic_ipc_init(env, transport);
+    if (status != JAPIC_OK || permissions == NULL) return status;
+    if (permissions->fs_count > JAPIC_MAX_PERMISSION_RULES ||
+        permissions->net_count > JAPIC_MAX_PERMISSION_RULES) {
+        japic_ipc_shutdown(env);
+        return JAPIC_ERR_INVALID_ARGUMENT;
+    }
+    payload = (uint8_t *)malloc(capacity);
+    if (payload == NULL) {
+        japic_ipc_shutdown(env);
+        return JAPIC_ERR_OUT_OF_MEMORY;
+    }
+    japic_ipc_rpc_writer_init(&writer, payload, capacity);
+    status = japic_ipc_rpc_put_u32(&writer, (uint32_t)permissions->fs_count);
+    if (status == JAPIC_OK) status = japic_ipc_rpc_put_u32(&writer, (uint32_t)permissions->net_count);
+    for (i = 0; status == JAPIC_OK && i < permissions->fs_count; ++i)
+        status = japic_ipc_rpc_put_bytes(&writer,
+            (const uint8_t *)permissions->fs_roots[i], strlen(permissions->fs_roots[i]));
+    for (i = 0; status == JAPIC_OK && i < permissions->net_count; ++i)
+        status = japic_ipc_rpc_put_bytes(&writer,
+            (const uint8_t *)permissions->net_hosts[i], strlen(permissions->net_hosts[i]));
+    if (status == JAPIC_OK)
+        status = ipc_simple_result(env, JAPIC_IPC_OP_SET_PERMISSIONS,
+                                   payload, writer.size, &ignored);
+    free(payload);
+    if (status != JAPIC_OK) japic_ipc_shutdown(env);
+    return status;
+}
+
 void japic_ipc_shutdown(japic_env_t *env)
 {
     if (env == NULL) return;

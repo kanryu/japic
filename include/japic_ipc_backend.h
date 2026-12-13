@@ -3,6 +3,7 @@
 
 #include "japic.h"
 #include "japic_ipc_transport.h"
+#include "japic_permissions.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -10,6 +11,9 @@ extern "C" {
 
 japic_status_t japic_ipc_init(japic_env_t *env,
                                japic_ipc_transport_t *transport);
+japic_status_t japic_ipc_init_with_permissions(
+    japic_env_t *env, japic_ipc_transport_t *transport,
+    const japic_permissions_t *permissions);
 void japic_ipc_shutdown(japic_env_t *env);
 japic_status_t japic_ipc_eval(japic_env_t *env, japic_handle_t target_object,
                               const uint8_t *script, size_t script_size,

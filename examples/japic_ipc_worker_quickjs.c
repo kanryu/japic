@@ -1,5 +1,6 @@
 #include "japic_quickjs.h"
 #include "japic_loader.h"
+#include "japic_permissions.h"
 #include "japic_ipc_rpc.h"
 #include "japic_ipc_rpc_codec.h"
 #include "japic_ipc_transport.h"
@@ -15,6 +16,7 @@ struct quickjs_worker_t {
     japic_handle_scope_t *scopes[32]; quickjs_callback_ref_t **callbacks;
     size_t callback_count; japic_request_id_t next_request_id;
     japic_plugin_handle_t *plugins; size_t plugin_count;
+    japic_permissions_t permissions;
 };
 
 static japic_status_t send_result(const japic_ipc_io_t *io, uint16_t opcode,
@@ -141,6 +143,9 @@ static japic_status_t load_plugin(quickjs_worker_t *worker,
     memset(&loaded, 0, sizeof(loaded));
     japic_ipc_rpc_reader_init(&reader, frame->payload, frame->payload_size);
     status = japic_ipc_rpc_get_bytes(&reader, &path_bytes, &path_size);
+    if (status == JAPIC_OK && memchr(path_bytes, '\0', path_size) != NULL) {
+        status = JAPIC_ERR_INVALID_ARGUMENT;
+    }
     if (status == JAPIC_OK && reader.offset != reader.size) {
         status = JAPIC_ERR_PROTOCOL;
     }
@@ -180,12 +185,53 @@ static japic_status_t load_plugin(quickjs_worker_t *worker,
                        frame->request_id, status, exports);
 }
 
+static japic_status_t set_permissions(quickjs_worker_t *worker,
+                                      const japic_ipc_frame_t *frame)
+{
+    japic_ipc_rpc_reader_t reader;
+    japic_permissions_t parsed;
+    uint32_t fs_count, net_count, i;
+    const uint8_t *data;
+    size_t size;
+    char text[JAPIC_PERMISSION_TEXT_SIZE];
+    japic_status_t status;
+
+    japic_permissions_init(&parsed);
+    japic_ipc_rpc_reader_init(&reader, frame->payload, frame->payload_size);
+    status = japic_ipc_rpc_get_u32(&reader, &fs_count);
+    if (status == JAPIC_OK) status = japic_ipc_rpc_get_u32(&reader, &net_count);
+    if (status == JAPIC_OK && (fs_count > JAPIC_MAX_PERMISSION_RULES ||
+                               net_count > JAPIC_MAX_PERMISSION_RULES))
+        status = JAPIC_ERR_PROTOCOL;
+    for (i = 0; status == JAPIC_OK && i < fs_count; ++i) {
+        status = japic_ipc_rpc_get_bytes(&reader, &data, &size);
+        if (status == JAPIC_OK && (size >= sizeof(text) || memchr(data, 0, size) != NULL))
+            status = JAPIC_ERR_INVALID_ARGUMENT;
+        if (status == JAPIC_OK) { memcpy(text, data, size); text[size] = '\0';
+            if (!japic_permissions_allow_fs(&parsed, text)) status = JAPIC_ERR_INVALID_ARGUMENT; }
+    }
+    for (i = 0; status == JAPIC_OK && i < net_count; ++i) {
+        status = japic_ipc_rpc_get_bytes(&reader, &data, &size);
+        if (status == JAPIC_OK && (size >= sizeof(text) || memchr(data, 0, size) != NULL))
+            status = JAPIC_ERR_INVALID_ARGUMENT;
+        if (status == JAPIC_OK) { memcpy(text, data, size); text[size] = '\0';
+            if (!japic_permissions_allow_net(&parsed, text)) status = JAPIC_ERR_INVALID_ARGUMENT; }
+    }
+    if (status == JAPIC_OK && reader.offset != reader.size) status = JAPIC_ERR_PROTOCOL;
+    if (status == JAPIC_OK) {
+        worker->permissions = parsed;
+        worker->quickjs.env.permissions = &worker->permissions;
+    }
+    return send_result(&worker->transport.io, frame->opcode, frame->request_id, status, 0);
+}
+
 static japic_status_t handle_request(quickjs_worker_t *worker, const japic_ipc_frame_t *frame)
 {
     japic_status_t status; japic_handle_t handle=JAPIC_INVALID_HANDLE;
     if (frame->opcode==JAPIC_IPC_OP_PING) return japic_ipc_rpc_send_pong(&worker->transport.io,frame->request_id);
     if (frame->opcode==JAPIC_IPC_OP_SHUTDOWN) return japic_ipc_rpc_send_shutdown_ack(&worker->transport.io,frame->request_id);
     if (frame->opcode==JAPIC_IPC_OP_LOAD_PLUGIN) return load_plugin(worker, frame);
+    if (frame->opcode==JAPIC_IPC_OP_SET_PERMISSIONS) return set_permissions(worker, frame);
     if (frame->opcode==JAPIC_IPC_OP_DEFINE_PROPERTIES) return define_properties(worker,frame);
     if (frame->opcode==JAPIC_IPC_OP_EVAL) {
         japic_ipc_rpc_reader_t r; uint64_t target; const uint8_t *script; uint8_t *source = NULL; size_t script_size;
@@ -229,7 +275,7 @@ static japic_status_t handle_request(quickjs_worker_t *worker, const japic_ipc_f
 static int worker_loop(const char *endpoint)
 {
     quickjs_worker_t worker; japic_ipc_hello_request_t hello; japic_ipc_hello_response_t response; japic_ipc_frame_t frame; japic_status_t status; int shutdown_requested=0; size_t i;
-    memset(&worker,0,sizeof(worker));worker.next_request_id=1000;if(japic_ipc_connect(endpoint,&worker.transport)!=JAPIC_OK)return 2;if(japic_quickjs_init(&worker.quickjs)!=JAPIC_OK)return 3;
+    memset(&worker,0,sizeof(worker));worker.next_request_id=1000;japic_permissions_init(&worker.permissions);if(japic_ipc_connect(endpoint,&worker.transport)!=JAPIC_OK)return 2;if(japic_quickjs_init(&worker.quickjs)!=JAPIC_OK)return 3;
     status=japic_ipc_rpc_read_hello_request(&worker.transport.io,&hello);memset(&response,0,sizeof(response));response.request_id=hello.request_id;response.abi_version=JAPIC_ABI_VERSION;response.vtable_size=(uint32_t)sizeof(japic_vtable_t);response.status=status==JAPIC_OK&&hello.abi_version==JAPIC_ABI_VERSION?JAPIC_OK:JAPIC_ERR_UNSUPPORTED;if(japic_ipc_rpc_send_hello_response(&worker.transport.io,&response)!=JAPIC_OK||response.status!=JAPIC_OK)return 4;
     for(;;){memset(&frame,0,sizeof(frame));status=japic_ipc_read_frame(&worker.transport.io,&frame);if(status!=JAPIC_OK||(frame.flags&JAPIC_IPC_FLAG_REQUEST)==0){japic_ipc_frame_dispose(&frame);break;}if(frame.opcode==JAPIC_IPC_OP_SHUTDOWN)shutdown_requested=1;status=handle_request(&worker,&frame);japic_ipc_frame_dispose(&frame);if(shutdown_requested||status!=JAPIC_OK)break;}
     for(i=0;i<32;++i)if(worker.scopes[i]!=NULL)japic_end_scope(&worker.quickjs.env,worker.scopes[i]);

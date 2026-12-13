@@ -14,6 +14,7 @@ extern "C" {
 #define JAPIC_IPC_OP_HELLO      0x0001u
 #define JAPIC_IPC_OP_PING       0x0002u
 #define JAPIC_IPC_OP_SHUTDOWN   0x0003u
+#define JAPIC_IPC_OP_SET_PERMISSIONS 0x0004u
 
 typedef struct japic_ipc_hello_request_t {
     uint32_t abi_version;
