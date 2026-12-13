@@ -7,6 +7,48 @@ set(JAPIC_QUICKJS_GIT_REPOSITORY "https://github.com/bellard/quickjs.git" CACHE 
 set(JAPIC_QUICKJS_GIT_TAG "master" CACHE STRING
     "QuickJS Git ref used by JAPIC_FETCH_QUICKJS; pin a commit for reproducible builds")
 
+if(JAPIC_ENABLE_QUICKJS AND JAPIC_BACKEND STREQUAL "IPC_SANDBOX")
+    set(_japic_quickjs_source_dir "${JAPIC_QUICKJS_SOURCE_DIR}")
+    if(NOT _japic_quickjs_source_dir AND JAPIC_FETCH_QUICKJS)
+        include(FetchContent)
+        FetchContent_Declare(japic_quickjs_src
+            GIT_REPOSITORY "${JAPIC_QUICKJS_GIT_REPOSITORY}"
+            GIT_TAG "${JAPIC_QUICKJS_GIT_TAG}" GIT_SHALLOW TRUE)
+        if(POLICY CMP0169)
+            cmake_policy(PUSH)
+            cmake_policy(SET CMP0169 OLD)
+        endif()
+        FetchContent_Populate(japic_quickjs_src)
+        if(POLICY CMP0169)
+            cmake_policy(POP)
+        endif()
+        set(_japic_quickjs_source_dir "${japic_quickjs_src_SOURCE_DIR}")
+    endif()
+    if(NOT _japic_quickjs_source_dir)
+        message(FATAL_ERROR "IPC_SANDBOX QuickJS requires JAPIC_QUICKJS_SOURCE_DIR or JAPIC_FETCH_QUICKJS=ON")
+    endif()
+    add_library(japic_quickjs_engine STATIC
+        "${_japic_quickjs_source_dir}/quickjs.c"
+        "${_japic_quickjs_source_dir}/dtoa.c"
+        "${_japic_quickjs_source_dir}/libregexp.c"
+        "${_japic_quickjs_source_dir}/libunicode.c"
+        "${_japic_quickjs_source_dir}/cutils.c"
+        "${JAPIC_SOURCE_DIR}/engines/adapter_quickjs.c"
+        "${JAPIC_SOURCE_DIR}/engines/quickjs_bundle.c"
+        "${JAPIC_SOURCE_DIR}/examples/japic_env_module.c")
+    target_include_directories(japic_quickjs_engine PUBLIC
+        "${JAPIC_SOURCE_DIR}/include" "${_japic_quickjs_source_dir}")
+    target_compile_features(japic_quickjs_engine PUBLIC c_std_99)
+    target_compile_definitions(japic_quickjs_engine PRIVATE CONFIG_VERSION="japic")
+    add_executable(japic_ipc_worker_quickjs
+        "${JAPIC_SOURCE_DIR}/examples/japic_ipc_worker_quickjs.c")
+    target_include_directories(japic_ipc_worker_quickjs PRIVATE
+        "${JAPIC_SOURCE_DIR}/include" "${_japic_quickjs_source_dir}")
+    target_link_libraries(japic_ipc_worker_quickjs PRIVATE japic_ipc japic_quickjs_engine japic_direct japic_loader)
+    target_compile_features(japic_ipc_worker_quickjs PRIVATE c_std_99)
+    return()
+endif()
+
 if(JAPIC_ENABLE_QUICKJS)
     set(_japic_quickjs_source_dir "${JAPIC_QUICKJS_SOURCE_DIR}")
     if(NOT _japic_quickjs_source_dir AND JAPIC_FETCH_QUICKJS)

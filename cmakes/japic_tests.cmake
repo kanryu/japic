@@ -1,4 +1,66 @@
 if(BUILD_TESTING)
+    add_executable(japic_ipc_protocol_test "${JAPIC_SOURCE_DIR}/tests/test_ipc_protocol.c")
+    target_include_directories(japic_ipc_protocol_test PRIVATE "${JAPIC_SOURCE_DIR}/include")
+    target_link_libraries(japic_ipc_protocol_test PRIVATE japic_ipc)
+    target_compile_features(japic_ipc_protocol_test PRIVATE c_std_99)
+    add_test(NAME japic.ipc_protocol COMMAND japic_ipc_protocol_test)
+
+    add_executable(japic_ipc_transport_test "${JAPIC_SOURCE_DIR}/tests/test_ipc_transport.c")
+    target_include_directories(japic_ipc_transport_test PRIVATE "${JAPIC_SOURCE_DIR}/include")
+    target_link_libraries(japic_ipc_transport_test PRIVATE japic_ipc)
+    target_compile_features(japic_ipc_transport_test PRIVATE c_std_99)
+    add_test(NAME japic.ipc_transport COMMAND japic_ipc_transport_test)
+
+    add_executable(japic_ipc_rpc_test "${JAPIC_SOURCE_DIR}/tests/test_ipc_rpc.c")
+    target_include_directories(japic_ipc_rpc_test PRIVATE "${JAPIC_SOURCE_DIR}/include")
+    target_link_libraries(japic_ipc_rpc_test PRIVATE japic_ipc)
+    target_compile_features(japic_ipc_rpc_test PRIVATE c_std_99)
+    add_test(NAME japic.ipc_rpc COMMAND japic_ipc_rpc_test)
+
+    add_executable(japic_ipc_rpc_codec_test "${JAPIC_SOURCE_DIR}/tests/test_ipc_rpc_codec.c")
+    target_include_directories(japic_ipc_rpc_codec_test PRIVATE "${JAPIC_SOURCE_DIR}/include")
+    target_link_libraries(japic_ipc_rpc_codec_test PRIVATE japic_ipc)
+    target_compile_features(japic_ipc_rpc_codec_test PRIVATE c_std_99)
+    add_test(NAME japic.ipc_rpc_codec COMMAND japic_ipc_rpc_codec_test)
+
+    add_executable(japic_ipc_backend_test "${JAPIC_SOURCE_DIR}/tests/test_ipc_backend.c")
+    target_include_directories(japic_ipc_backend_test PRIVATE "${JAPIC_SOURCE_DIR}/include")
+    target_link_libraries(japic_ipc_backend_test PRIVATE japic_ipc japic_direct)
+    target_compile_features(japic_ipc_backend_test PRIVATE c_std_99)
+    add_test(NAME japic.ipc_backend COMMAND japic_ipc_backend_test
+             "$<TARGET_FILE:japic_ipc_worker>")
+
+    add_executable(japic_ipc_process_test "${JAPIC_SOURCE_DIR}/tests/test_ipc_process.c")
+    target_include_directories(japic_ipc_process_test PRIVATE "${JAPIC_SOURCE_DIR}/include")
+    target_link_libraries(japic_ipc_process_test PRIVATE japic_ipc)
+    target_compile_features(japic_ipc_process_test PRIVATE c_std_99)
+    add_test(NAME japic.ipc_process COMMAND japic_ipc_process_test
+             "$<TARGET_FILE:japic_ipc_worker>")
+    if(TARGET japic_ipc_worker_quickjs)
+        add_test(NAME japic.ipc_quickjs_worker_control
+                 COMMAND japic_ipc_process_test
+                         "$<TARGET_FILE:japic_ipc_worker_quickjs>")
+        add_executable(japic_ipc_quickjs_eval_test "${JAPIC_SOURCE_DIR}/tests/test_ipc_quickjs_eval.c")
+        target_include_directories(japic_ipc_quickjs_eval_test PRIVATE "${JAPIC_SOURCE_DIR}/include")
+        target_link_libraries(japic_ipc_quickjs_eval_test PRIVATE japic_ipc japic_direct)
+        target_compile_features(japic_ipc_quickjs_eval_test PRIVATE c_std_99)
+        add_test(NAME japic.ipc_quickjs_eval COMMAND japic_ipc_quickjs_eval_test
+                 "$<TARGET_FILE:japic_ipc_worker_quickjs>")
+        if(TARGET japic_demo_shared)
+            add_executable(japic_ipc_quickjs_plugin_test
+                "${JAPIC_SOURCE_DIR}/tests/test_ipc_quickjs_plugin.c")
+            target_include_directories(japic_ipc_quickjs_plugin_test PRIVATE
+                "${JAPIC_SOURCE_DIR}/include")
+            target_link_libraries(japic_ipc_quickjs_plugin_test PRIVATE
+                japic_ipc japic_direct)
+            target_compile_features(japic_ipc_quickjs_plugin_test PRIVATE c_std_99)
+            add_test(NAME japic.ipc_quickjs_plugin
+                     COMMAND japic_ipc_quickjs_plugin_test
+                             "$<TARGET_FILE:japic_ipc_worker_quickjs>"
+                             "$<TARGET_FILE:japic_demo_shared>")
+        endif()
+    endif()
+
     add_executable(japic_abi_test "${JAPIC_SOURCE_DIR}/tests/test_abi.c")
     target_include_directories(japic_abi_test PRIVATE "${JAPIC_SOURCE_DIR}/include")
     target_link_libraries(japic_abi_test PRIVATE japic_direct)
@@ -23,7 +85,7 @@ if(BUILD_TESTING)
         target_compile_features(japic_loader_test PRIVATE c_std_99)
         add_test(NAME japic.loader COMMAND japic_loader_test
                  "$<TARGET_FILE:japic_demo_shared>")
-        if(JAPIC_ENABLE_QUICKJS)
+        if(JAPIC_BACKEND STREQUAL "DIRECT" AND JAPIC_ENABLE_QUICKJS)
             add_test(NAME japic.quickjs_smoke COMMAND japic_quickjs_smoke
                      "$<TARGET_FILE:japic_demo_shared>")
             add_test(NAME japic.quickjs_fs_smoke COMMAND japic_quickjs_fs_smoke
@@ -31,7 +93,7 @@ if(BUILD_TESTING)
                      "${JAPIC_SOURCE_DIR}/examples/japic_fs_fixture.txt")
             add_test(NAME japic.quickjs_net_smoke COMMAND japic_quickjs_net_smoke "$<TARGET_FILE:japic_net_shared>")
         endif()
-        if(JAPIC_ENABLE_HERMES)
+        if(JAPIC_BACKEND STREQUAL "DIRECT" AND JAPIC_ENABLE_HERMES)
             add_test(NAME japic.hermes_smoke COMMAND japic_hermes_smoke
                      "$<TARGET_FILE:japic_demo_shared>")
             add_test(NAME japic.hermes_fs_smoke COMMAND japic_hermes_fs_smoke
@@ -39,7 +101,7 @@ if(BUILD_TESTING)
                      "${JAPIC_SOURCE_DIR}/examples/japic_fs_fixture.txt")
             add_test(NAME japic.hermes_net_smoke COMMAND japic_hermes_net_smoke "$<TARGET_FILE:japic_net_shared>")
         endif()
-        if(JAPIC_ENABLE_JERRYSCRIPT)
+        if(JAPIC_BACKEND STREQUAL "DIRECT" AND JAPIC_ENABLE_JERRYSCRIPT)
             add_test(NAME japic.jerryscript_smoke COMMAND japic_jerryscript_smoke
                      "$<TARGET_FILE:japic_demo_shared>")
             add_test(NAME japic.jerryscript_fs_smoke COMMAND japic_jerryscript_fs_smoke
@@ -47,7 +109,7 @@ if(BUILD_TESTING)
                      "${JAPIC_SOURCE_DIR}/examples/japic_fs_fixture.txt")
             add_test(NAME japic.jerryscript_net_smoke COMMAND japic_jerryscript_net_smoke "$<TARGET_FILE:japic_net_shared>")
         endif()
-        if(JAPIC_ENABLE_DUKTAPE)
+        if(JAPIC_BACKEND STREQUAL "DIRECT" AND JAPIC_ENABLE_DUKTAPE)
             add_test(NAME japic.duktape_smoke COMMAND japic_duktape_smoke
                      "$<TARGET_FILE:japic_demo_shared>")
             add_test(NAME japic.duktape_gc_smoke COMMAND japic_duktape_smoke)

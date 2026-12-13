@@ -6,6 +6,32 @@ include(CTest)
 set(JAPIC_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}")
 set(JAPIC_CMAKE_DIR "${JAPIC_SOURCE_DIR}/cmakes")
 
+set(JAPIC_BACKEND "DIRECT" CACHE STRING
+    "Execution backend (DIRECT or IPC_SANDBOX)")
+set_property(CACHE JAPIC_BACKEND PROPERTY STRINGS DIRECT IPC_SANDBOX)
+string(TOUPPER "${JAPIC_BACKEND}" JAPIC_BACKEND)
+if(NOT JAPIC_BACKEND STREQUAL "DIRECT" AND
+   NOT JAPIC_BACKEND STREQUAL "IPC_SANDBOX")
+    message(FATAL_ERROR
+        "JAPIC_BACKEND must be either DIRECT or IPC_SANDBOX (got '${JAPIC_BACKEND}')")
+endif()
+
+option(JAPIC_IPC_ENABLE_TCP
+    "Enable TCP transport for the IPC_SANDBOX backend" OFF)
+if(JAPIC_IPC_ENABLE_TCP AND NOT JAPIC_BACKEND STREQUAL "IPC_SANDBOX")
+    message(FATAL_ERROR
+        "JAPIC_IPC_ENABLE_TCP requires JAPIC_BACKEND=IPC_SANDBOX")
+endif()
+
+if(JAPIC_BACKEND STREQUAL "DIRECT")
+    add_compile_definitions(JAPIC_BACKEND_DIRECT=1)
+else()
+    add_compile_definitions(JAPIC_BACKEND_IPC_SANDBOX=1)
+    if(JAPIC_IPC_ENABLE_TCP)
+        add_compile_definitions(JAPIC_IPC_HAS_TCP=1)
+    endif()
+endif()
+
 option(JAPIC_BUILD_ENGINE_STUBS "Build placeholder engine adapters" ON)
 option(JAPIC_BUILD_EXAMPLES "Build example plugins" ON)
 
@@ -17,6 +43,29 @@ add_library(japic_direct STATIC
 target_include_directories(japic_direct PUBLIC "${JAPIC_SOURCE_DIR}/include")
 target_compile_features(japic_direct PUBLIC c_std_99)
 set_target_properties(japic_direct PROPERTIES POSITION_INDEPENDENT_CODE ON)
+
+if(WIN32)
+    set(JAPIC_IPC_TRANSPORT_SOURCE backends/ipc_transport_win32.c)
+    set(JAPIC_IPC_PROCESS_SOURCE backends/ipc_process_win32.c)
+else()
+    set(JAPIC_IPC_TRANSPORT_SOURCE backends/ipc_transport_unix.c)
+    set(JAPIC_IPC_PROCESS_SOURCE backends/ipc_process_unix.c)
+endif()
+add_library(japic_ipc STATIC backends/ipc_protocol.c backends/ipc_rpc.c
+    backends/backend_ipc.c
+    backends/ipc_rpc_codec.c
+    ${JAPIC_IPC_TRANSPORT_SOURCE} ${JAPIC_IPC_PROCESS_SOURCE})
+target_include_directories(japic_ipc PUBLIC "${JAPIC_SOURCE_DIR}/include")
+target_compile_features(japic_ipc PUBLIC c_std_99)
+set_target_properties(japic_ipc PROPERTIES POSITION_INDEPENDENT_CODE ON)
+if(WIN32)
+    target_link_libraries(japic_ipc PUBLIC ws2_32)
+endif()
+
+add_executable(japic_ipc_worker examples/japic_ipc_worker.c)
+target_include_directories(japic_ipc_worker PRIVATE "${JAPIC_SOURCE_DIR}/include")
+target_link_libraries(japic_ipc_worker PRIVATE japic_ipc)
+target_compile_features(japic_ipc_worker PRIVATE c_std_99)
 
 add_library(japic_loader STATIC backends/plugin_loader.c)
 target_include_directories(japic_loader PUBLIC "${JAPIC_SOURCE_DIR}/include")
@@ -60,9 +109,17 @@ if(JAPIC_BUILD_EXAMPLES)
     target_compile_features(japic_net_shared PUBLIC c_std_99)
 endif()
 
-# Engine-specific bundle definitions live in cmakes/.
-include("${JAPIC_CMAKE_DIR}/japic_hermes.cmake")
-include("${JAPIC_CMAKE_DIR}/japic_quickjs.cmake")
-include("${JAPIC_CMAKE_DIR}/japic_jerryscript.cmake")
-include("${JAPIC_CMAKE_DIR}/japic_duktape.cmake")
+# Engine-specific bundle definitions live in cmakes/. They are currently
+# DIRECT-only; IPC_SANDBOX builds the transport/protocol layer without
+# accidentally embedding an in-process engine adapter.
+if(JAPIC_BACKEND STREQUAL "DIRECT")
+    include("${JAPIC_CMAKE_DIR}/japic_hermes.cmake")
+    include("${JAPIC_CMAKE_DIR}/japic_quickjs.cmake")
+    include("${JAPIC_CMAKE_DIR}/japic_jerryscript.cmake")
+    include("${JAPIC_CMAKE_DIR}/japic_duktape.cmake")
+else()
+    message(STATUS
+        "JAPIC_BACKEND=IPC_SANDBOX: engine bundles are built only for worker targets")
+    include("${JAPIC_CMAKE_DIR}/japic_quickjs.cmake")
+endif()
 include("${JAPIC_CMAKE_DIR}/japic_tests.cmake")

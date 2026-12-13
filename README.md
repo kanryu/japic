@@ -128,6 +128,37 @@ engine-enabled target for straightforward application integration. This keeps
 the application-side setup to a small set of CMake options while preserving
 the common C ABI for plugins.
 
+The execution backend is selected exclusively at configure time with
+`JAPIC_BACKEND`. The default is `DIRECT`, which runs the engine and native
+plugins in the application process:
+
+```sh
+cmake -S . -B build-quickjs \
+  -DJAPIC_BACKEND=DIRECT \
+  -DJAPIC_ENABLE_QUICKJS=ON \
+  -DJAPIC_FETCH_QUICKJS=ON
+```
+
+`IPC_SANDBOX` and its optional TCP transport now build the standalone IPC
+framing layer (`japic_ipc`) and its protocol test. Engine bundles remain
+disabled in this mode until the host/worker runtime is added, so an IPC
+request cannot silently fall back to in-process execution.
+
+The IPC layer also provides a platform-specific loopback transport: POSIX
+uses `socketpair(AF_UNIX, SOCK_STREAM, 0, ...)`, while Windows uses a pair of
+anonymous byte-stream pipes. Both expose the same `japic_ipc_io_t` callbacks,
+allowing the RPC layer to remain independent of the operating system.
+
+The initial RPC layer defines request/response flags and the `HELLO`, `PING`,
+and `SHUTDOWN` control operations. `HELLO` uses fixed-size, little-endian
+fields for ABI version, VTable size, and capability flags; incompatible
+versions return `JAPIC_ERR_UNSUPPORTED` before engine calls are dispatched.
+
+The `japic_ipc_worker` smoke worker and platform-specific process wrapper
+exercise the complete control-plane lifecycle across a real process boundary:
+the host listens and launches the worker, performs `HELLO` and `PING`, sends
+`SHUTDOWN`, and waits for the worker's exit status.
+
 For example, the following configuration bundles QuickJS:
 
 ```sh
