@@ -57,6 +57,16 @@ jobs:
             args: >-
               -DJAPIC_ENABLE_DUKTAPE=ON
               -DJAPIC_FETCH_DUKTAPE=ON
+          - name: Moddable XS DIRECT
+            backend: DIRECT
+            args: >-
+              -DJAPIC_ENABLE_XS=ON
+              -DJAPIC_FETCH_XS=ON
+          - name: Moddable XS IPC_SANDBOX
+            backend: IPC_SANDBOX
+            args: >-
+              -DJAPIC_ENABLE_XS=ON
+              -DJAPIC_FETCH_XS=ON
 
     steps:
       - name: Check out source
@@ -64,6 +74,10 @@ jobs:
 
       - name: Set up CMake
         uses: lukka/get-cmake@latest
+
+      - name: Install Moddable XS dependencies
+        if: startsWith(matrix.name, 'Moddable XS')
+        run: sudo apt-get update && sudo apt-get install -y libglib2.0-dev
 
       - name: Configure
         run: >-

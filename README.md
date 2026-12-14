@@ -2,7 +2,7 @@
 
 **JavaScript API for C** — an engine-agnostic, versioned C ABI and CMake integration layer for JavaScript native plugins and embedded application scripting, with a built-in default-deny permission model.
 
-Write your native bindings once in pure C, and run them across **QuickJS**, **Hermes**, **JerryScript**, and **Duktape**—either as dynamically loaded shared plugins (`.dll` / `.so` / `.dylib`) or as host application APIs exposed to embedded scripts.
+Write your native bindings once in pure C, and run them across **QuickJS**, **Hermes**, **JerryScript**, **Duktape**, and **Moddable XS**—either as dynamically loaded shared plugins (`.dll` / `.so` / `.dylib`) or as host application APIs exposed to embedded scripts.
 
 ---
 
@@ -39,6 +39,7 @@ Because `src/app_bindings.c` only depends on `japic.h`, migrating `my_app` to an
 * **Hermes:** `-DJAPIC_ENABLE_HERMES=ON -DJAPIC_FETCH_HERMES=ON` → link `japic_hermes`
 * **JerryScript:** `-DJAPIC_ENABLE_JERRYSCRIPT=ON -DJAPIC_FETCH_JERRYSCRIPT=ON` → link `japic_jerryscript`
 * **Duktape:** `-DJAPIC_ENABLE_DUKTAPE=ON -DJAPIC_FETCH_DUKTAPE=ON` → link `japic_duktape`
+* **Moddable XS:** `-DJAPIC_ENABLE_XS=ON -DJAPIC_FETCH_XS=ON` → link `japic_xs`
 
 ---
 
@@ -50,8 +51,9 @@ Because `src/app_bindings.c` only depends on `japic.h`, migrating `my_app` to an
 | **Hermes** | C++17 | JSI (`facebook::jsi`) | `engines/adapter_hermes.cpp` | `facebook/hermes` (Git) |
 | **JerryScript** | C | Reference-counted values | `engines/adapter_jerryscript.c` | `jerryscript-project/jerryscript` (Git) |
 | **Duktape** | C | Stack-based C API | `engines/adapter_duktape.c` | Official v2.7.0 release archive |
+| **Moddable XS** | C | Host API and remembered slots | `engines/adapter_xs.c` | `Moddable-OpenSource/moddable` (Git) |
 
-All four engines are independently built and tested in CI against the same shared demo, filesystem, and network plugins.
+All five engines are independently built and tested in CI against the same shared demo, filesystem, and network plugins.
 
 ---
 
@@ -119,6 +121,11 @@ JAPIC_PLUGIN_EXPORT const japic_plugin_t *japic_plugin_entry(void)
 
 Duktape is fetched as a generated v2.7.0 release archive. A local Duktape source tree must already contain generated `duktape.c` and `duktape.h` files.
 
+Moddable XS is built from the `xs/includes`, `xs/sources`, and platform files in
+the Moddable repository. `JAPIC_FETCH_XS=ON` fetches that repository automatically;
+alternatively, set `JAPIC_XS_SOURCE_DIR` to an existing checkout. Unix builds
+require the `gio-2.0` development package.
+
 ## Build and Test
 
 The CMake integration can bundle a JavaScript engine into the build by enabling
@@ -175,8 +182,8 @@ ctest --test-dir build-ipc-hermes --output-on-failure
 
 The worker-specific CTest groups cover control-plane messages, EVAL,
 shared-plugin loading, and filesystem/network permissions. The same tests are
-registered for QuickJS, Hermes, JerryScript, and (when generated Duktape
-sources are available) Duktape. The test implementations use the common IPC
+registered for QuickJS, Hermes, JerryScript, Duktape, and Moddable XS (when the
+required engine sources are available). The test implementations use the common IPC
 backend API; their historical `test_ipc_quickjs_*` filenames do not imply a
 QuickJS dependency.
 
@@ -190,7 +197,7 @@ cmake --build build-quickjs
 
 ```
 
-Use the corresponding options to bundle Hermes, JerryScript, or Duktape:
+Use the corresponding options to bundle Hermes, JerryScript, Duktape, or Moddable XS:
 
 ```sh
 cmake -S . -B build-hermes \
@@ -204,6 +211,10 @@ cmake -S . -B build-jerryscript \
 cmake -S . -B build-duktape \
   -DJAPIC_ENABLE_DUKTAPE=ON \
   -DJAPIC_FETCH_DUKTAPE=ON
+
+cmake -S . -B build-xs \
+  -DJAPIC_ENABLE_XS=ON \
+  -DJAPIC_FETCH_XS=ON
 
 ```
 
@@ -225,7 +236,7 @@ Filesystem permission checks are deny-by-default. The filesystem example normali
 
 ## Continuous Integration
 
-GitHub Actions runs a matrix for QuickJS, Hermes, JerryScript, and Duktape in both `DIRECT` and `IPC_SANDBOX` modes. Each job fetches its engine dependency, performs a Release build, and runs the complete CTest suite, including control-plane, EVAL, shared-plugin, filesystem-permission, and network-permission tests.
+GitHub Actions runs a matrix for QuickJS, Hermes, JerryScript, Duktape, and Moddable XS in both `DIRECT` and `IPC_SANDBOX` modes. Each job fetches its engine dependency, performs a Release build, and runs the complete CTest suite, including control-plane, EVAL, shared-plugin, filesystem-permission, and network-permission tests.
 
 ## Known Limitations
 
