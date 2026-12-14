@@ -1,7 +1,8 @@
+option(JAPIC_BUNDLE_STD_PATH "Bundle the standard path module" OFF)
+
 if(NOT JAPIC_BUNDLE_STD)
     return()
 endif()
-
 set(JAPIC_STD_LIBRARIES "" CACHE INTERNAL
     "Libraries enabled by the japic standard bundle")
 
@@ -9,6 +10,9 @@ add_compile_definitions(JAPIC_STD_BASE="${JAPIC_STD_BASE}")
 
 if(JAPIC_BUNDLE_STD_FS)
     include("${JAPIC_CMAKE_DIR}/japic_std_fs.cmake")
+endif()
+if(JAPIC_BUNDLE_STD_PATH)
+    include("${JAPIC_CMAKE_DIR}/japic_std_path.cmake")
 endif()
 
 if(JAPIC_STD_LIBRARIES)

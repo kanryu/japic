@@ -348,6 +348,10 @@ if(BUILD_TESTING)
                          COMMAND japic_quickjs_std_fs_smoke
                                  "${JAPIC_SOURCE_DIR}/examples/japic_fs_fixture.txt")
             endif()
+            if(JAPIC_BUNDLE_STD_PATH AND TARGET japic_quickjs_std_path_smoke)
+                add_test(NAME japic.quickjs_std_path_smoke
+                         COMMAND japic_quickjs_std_path_smoke)
+            endif()
         endif()
         if(JAPIC_BACKEND STREQUAL "DIRECT" AND JAPIC_ENABLE_HERMES)
             add_test(NAME japic.hermes_smoke COMMAND japic_hermes_smoke
@@ -360,6 +364,10 @@ if(BUILD_TESTING)
                 add_test(NAME japic.hermes_std_fs_smoke
                          COMMAND japic_hermes_std_fs_smoke
                                  "${JAPIC_SOURCE_DIR}/examples/japic_fs_fixture.txt")
+            endif()
+            if(JAPIC_BUNDLE_STD_PATH AND TARGET japic_hermes_std_path_smoke)
+                add_test(NAME japic.hermes_std_path_smoke
+                         COMMAND japic_hermes_std_path_smoke)
             endif()
         endif()
         if(JAPIC_BACKEND STREQUAL "DIRECT" AND JAPIC_ENABLE_JERRYSCRIPT)
@@ -374,6 +382,10 @@ if(BUILD_TESTING)
                          COMMAND japic_jerryscript_std_fs_smoke
                                  "${JAPIC_SOURCE_DIR}/examples/japic_fs_fixture.txt")
             endif()
+            if(JAPIC_BUNDLE_STD_PATH AND TARGET japic_jerryscript_std_path_smoke)
+                add_test(NAME japic.jerryscript_std_path_smoke
+                         COMMAND japic_jerryscript_std_path_smoke)
+            endif()
         endif()
         if(JAPIC_BACKEND STREQUAL "DIRECT" AND JAPIC_ENABLE_DUKTAPE)
             add_test(NAME japic.duktape_smoke COMMAND japic_duktape_smoke
@@ -387,6 +399,10 @@ if(BUILD_TESTING)
                 add_test(NAME japic.duktape_std_fs_smoke
                          COMMAND japic_duktape_std_fs_smoke
                                  "${JAPIC_SOURCE_DIR}/examples/japic_fs_fixture.txt")
+            endif()
+            if(JAPIC_BUNDLE_STD_PATH AND TARGET japic_duktape_std_path_smoke)
+                add_test(NAME japic.duktape_std_path_smoke
+                         COMMAND japic_duktape_std_path_smoke)
             endif()
         endif()
         if(JAPIC_BACKEND STREQUAL "DIRECT" AND JAPIC_ENABLE_ESPRUINO)
