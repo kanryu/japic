@@ -121,7 +121,8 @@ static japic_status_t libjs_eval_expression(libjs_state_t *state,
                                             std::string const& source,
                                             japic_handle_t *result)
 {
-    auto parsed = JS::Script::parse(StringView(source), *state->context->realm,
+    auto parsed = JS::Script::parse(
+        StringView(source.data(), source.size()), *state->context->realm,
                                     StringView("japic", 5));
     if (parsed.is_error()) return JAPIC_ERR_ENGINE;
     auto value = state->vm->bytecode_interpreter().run(*parsed.value());
@@ -155,7 +156,7 @@ static japic_status_t libjs_promise(japic_env_t *env, japic_handle_t *promise,
         state, "(()=>{let r,j;let p=new Promise((a,b)=>{r=a;j=b;});return {p,r,j};})()",
         &capability);
     if (status != JAPIC_OK) return status;
-    auto object = state->slots[capability].value().as_object();
+    auto &object = state->slots[capability].value().as_object();
     auto p_completion = object.get("p");
     auto r_completion = object.get("r");
     auto j_completion = object.get("j");

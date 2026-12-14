@@ -364,6 +364,11 @@ if(BUILD_TESTING)
                      "$<TARGET_FILE:japic_fs_shared>"
                      "${JAPIC_SOURCE_DIR}/examples/japic_fs_fixture.txt")
             add_test(NAME japic.jerryscript_net_smoke COMMAND japic_jerryscript_net_smoke "$<TARGET_FILE:japic_net_shared>")
+            if(JAPIC_BUNDLE_STD_FS AND TARGET japic_jerryscript_std_fs_smoke)
+                add_test(NAME japic.jerryscript_std_fs_smoke
+                         COMMAND japic_jerryscript_std_fs_smoke
+                                 "${JAPIC_SOURCE_DIR}/examples/japic_fs_fixture.txt")
+            endif()
         endif()
         if(JAPIC_BACKEND STREQUAL "DIRECT" AND JAPIC_ENABLE_DUKTAPE)
             add_test(NAME japic.duktape_smoke COMMAND japic_duktape_smoke
