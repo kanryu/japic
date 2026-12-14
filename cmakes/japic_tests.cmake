@@ -343,6 +343,11 @@ if(BUILD_TESTING)
                      "$<TARGET_FILE:japic_fs_shared>"
                      "${JAPIC_SOURCE_DIR}/examples/japic_fs_fixture.txt")
             add_test(NAME japic.quickjs_net_smoke COMMAND japic_quickjs_net_smoke "$<TARGET_FILE:japic_net_shared>")
+            if(JAPIC_BUNDLE_STD_FS AND TARGET japic_quickjs_std_fs_smoke)
+                add_test(NAME japic.quickjs_std_fs_smoke
+                         COMMAND japic_quickjs_std_fs_smoke
+                                 "${JAPIC_SOURCE_DIR}/examples/japic_fs_fixture.txt")
+            endif()
         endif()
         if(JAPIC_BACKEND STREQUAL "DIRECT" AND JAPIC_ENABLE_HERMES)
             add_test(NAME japic.hermes_smoke COMMAND japic_hermes_smoke

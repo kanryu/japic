@@ -41,7 +41,8 @@ typedef enum japic_value_type_t {
     JAPIC_VALUE_STRING = 4,
     JAPIC_VALUE_OBJECT = 5,
     JAPIC_VALUE_FUNCTION = 6,
-    JAPIC_VALUE_EXTERNAL = 7
+    JAPIC_VALUE_EXTERNAL = 7,
+    JAPIC_VALUE_BYTES = 8
 } japic_value_type_t;
 
 typedef struct japic_bytes_t {
@@ -94,6 +95,19 @@ typedef struct japic_vtable_t {
     japic_status_t (*throw_error)(japic_env_t *, const uint8_t *, size_t);
     japic_status_t (*attach_external)(japic_env_t *, japic_handle_t, void *, void (*finalizer)(void *));
     japic_status_t (*get_external)(japic_env_t *, japic_handle_t, void **);
+
+    /* Optional primitive, byte-buffer, and Promise operations. */
+    japic_status_t (*create_boolean)(japic_env_t *, int, japic_handle_t *);
+    japic_status_t (*create_number)(japic_env_t *, double, japic_handle_t *);
+    japic_status_t (*create_integer)(japic_env_t *, int64_t, japic_handle_t *);
+    japic_status_t (*create_bytes)(japic_env_t *, const uint8_t *, size_t,
+                                   japic_handle_t *);
+    japic_status_t (*create_promise)(japic_env_t *, japic_handle_t *,
+                                     japic_handle_t *, japic_handle_t *);
+    japic_status_t (*promise_resolve)(japic_env_t *, japic_handle_t,
+                                      japic_handle_t);
+    japic_status_t (*promise_reject)(japic_env_t *, japic_handle_t,
+                                     japic_handle_t);
 } japic_vtable_t;
 
 struct japic_env_t {
@@ -137,6 +151,21 @@ japic_status_t japic_end_scope(japic_env_t *env, japic_handle_scope_t *scope);
 japic_status_t japic_create_object(japic_env_t *env, japic_handle_t *result);
 japic_status_t japic_create_string(japic_env_t *env, const uint8_t *data,
                                    size_t size, japic_handle_t *result);
+japic_status_t japic_create_boolean(japic_env_t *env, int value,
+                                    japic_handle_t *result);
+japic_status_t japic_create_number(japic_env_t *env, double value,
+                                   japic_handle_t *result);
+japic_status_t japic_create_integer(japic_env_t *env, int64_t value,
+                                    japic_handle_t *result);
+japic_status_t japic_create_bytes(japic_env_t *env, const uint8_t *data,
+                                  size_t size, japic_handle_t *result);
+japic_status_t japic_create_promise(japic_env_t *env, japic_handle_t *promise,
+                                    japic_handle_t *resolve,
+                                    japic_handle_t *reject);
+japic_status_t japic_promise_resolve(japic_env_t *env, japic_handle_t resolve,
+                                     japic_handle_t value);
+japic_status_t japic_promise_reject(japic_env_t *env, japic_handle_t reject,
+                                    japic_handle_t value);
 japic_status_t japic_set_property(japic_env_t *env, japic_handle_t object,
                                   const char *name, size_t name_size,
                                   japic_handle_t value);

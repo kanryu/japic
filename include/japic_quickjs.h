@@ -21,6 +21,7 @@ japic_status_t japic_quickjs_init_with_permissions(
 void japic_quickjs_shutdown(japic_quickjs_t *instance);
 japic_status_t japic_quickjs_eval_bool(japic_quickjs_t *instance,
                                        const char *source, int *result);
+japic_status_t japic_quickjs_run_pending_jobs(japic_quickjs_t *instance);
 japic_status_t japic_quickjs_eval_module(japic_quickjs_t *instance,
                                          const char *source);
 japic_status_t japic_quickjs_publish_global(japic_quickjs_t *instance,

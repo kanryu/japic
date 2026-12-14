@@ -35,6 +35,20 @@ endif()
 option(JAPIC_BUILD_ENGINE_STUBS "Build placeholder engine adapters" ON)
 option(JAPIC_BUILD_EXAMPLES "Build example plugins" ON)
 
+option(JAPIC_BUNDLE_STD
+    "Enable japic's bundled standard native libraries" OFF)
+set(JAPIC_STD_BASE "japic@std/" CACHE STRING
+    "Base namespace used by bundled standard native libraries")
+option(JAPIC_BUNDLE_STD_FS
+    "Bundle the standard filesystem native library" OFF)
+if(JAPIC_BUNDLE_STD_FS AND NOT JAPIC_BUNDLE_STD)
+    message(FATAL_ERROR
+        "JAPIC_BUNDLE_STD_FS requires JAPIC_BUNDLE_STD=ON")
+endif()
+if(JAPIC_BUNDLE_STD)
+    add_compile_definitions(JAPIC_BUNDLE_STD=1)
+endif()
+
 add_library(japic_direct STATIC
     backends/backend_direct.c
     backends/api_helpers.c
@@ -113,6 +127,8 @@ if(JAPIC_BUILD_EXAMPLES)
     target_link_libraries(japic_net_shared PUBLIC japic_direct)
     target_compile_features(japic_net_shared PUBLIC c_std_99)
 endif()
+
+include("${JAPIC_CMAKE_DIR}/japic_std.cmake")
 
 # Engine-specific bundle definitions live in cmakes/. They are currently
 # DIRECT-only; IPC_SANDBOX builds the transport/protocol layer without

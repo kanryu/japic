@@ -117,6 +117,61 @@ static japic_status_t mock_create_string(japic_env_t *env, const uint8_t *data,
     return JAPIC_OK;
 }
 
+static japic_status_t mock_create_boolean(japic_env_t *env, int value,
+                                          japic_handle_t *result)
+{
+    (void)env;
+    *result = value ? 1 : 0;
+    return JAPIC_OK;
+}
+
+static japic_status_t mock_create_number(japic_env_t *env, double value,
+                                         japic_handle_t *result)
+{
+    (void)env;
+    *result = (japic_handle_t)value;
+    return JAPIC_OK;
+}
+
+static japic_status_t mock_create_integer(japic_env_t *env, int64_t value,
+                                          japic_handle_t *result)
+{
+    (void)env;
+    *result = (japic_handle_t)value;
+    return JAPIC_OK;
+}
+
+static japic_status_t mock_create_bytes(japic_env_t *env, const uint8_t *data,
+                                        size_t size, japic_handle_t *result)
+{
+    (void)env;
+    (void)data;
+    *result = (japic_handle_t)size;
+    return JAPIC_OK;
+}
+
+static japic_status_t mock_create_promise(japic_env_t *env,
+                                          japic_handle_t *promise,
+                                          japic_handle_t *resolve,
+                                          japic_handle_t *reject)
+{
+    (void)env;
+    *promise = 10;
+    *resolve = 11;
+    *reject = 12;
+    return JAPIC_OK;
+}
+
+static japic_status_t mock_promise_settle(japic_env_t *env,
+                                          japic_handle_t resolver,
+                                          japic_handle_t value)
+{
+    (void)env;
+    return resolver != JAPIC_INVALID_HANDLE && value != JAPIC_INVALID_HANDLE
+               ? JAPIC_OK
+               : JAPIC_ERR_INVALID_ARGUMENT;
+}
+
 static japic_status_t mock_set_property(japic_env_t *env, japic_handle_t object,
                                         const char *name, size_t name_size,
                                         japic_handle_t value)
@@ -150,11 +205,28 @@ static void test_value_dispatch(void)
     api.struct_size = (uint32_t)sizeof(api);
     api.create_object = mock_create_object;
     api.create_string = mock_create_string;
+    api.create_boolean = mock_create_boolean;
+    api.create_number = mock_create_number;
+    api.create_integer = mock_create_integer;
+    api.create_bytes = mock_create_bytes;
+    api.create_promise = mock_create_promise;
+    api.promise_resolve = mock_promise_settle;
+    api.promise_reject = mock_promise_settle;
     api.set_property = mock_set_property;
     api.throw_error = mock_throw_error;
     assert(japic_direct_init(&env, &api) == JAPIC_OK);
     assert(japic_create_object(&env, &object) == JAPIC_OK && object == 42);
     assert(japic_create_string(&env, text, sizeof(text), &string) == JAPIC_OK && string == 2);
+    assert(japic_create_boolean(&env, 1, &string) == JAPIC_OK && string == 1);
+    assert(japic_create_number(&env, 42.0, &string) == JAPIC_OK && string == 42);
+    assert(japic_create_integer(&env, 43, &string) == JAPIC_OK && string == 43);
+    assert(japic_create_bytes(&env, text, sizeof(text), &string) == JAPIC_OK && string == 2);
+    {
+        japic_handle_t promise, resolve, reject;
+        assert(japic_create_promise(&env, &promise, &resolve, &reject) == JAPIC_OK);
+        assert(japic_promise_resolve(&env, resolve, string) == JAPIC_OK);
+        assert(japic_promise_reject(&env, reject, string) == JAPIC_OK);
+    }
     assert(japic_set_property(&env, object, "x", 1, string) == JAPIC_OK);
     assert(japic_throw_error(&env, text, sizeof(text)) == JAPIC_OK);
     assert(japic_create_string(&env, NULL, 1, &string) == JAPIC_ERR_INVALID_ARGUMENT);

@@ -128,5 +128,14 @@ if(JAPIC_ENABLE_QUICKJS)
         target_include_directories(japic_quickjs_net_smoke PRIVATE "${JAPIC_SOURCE_DIR}/include")
         target_link_libraries(japic_quickjs_net_smoke PRIVATE japic_quickjs)
         target_compile_features(japic_quickjs_net_smoke PRIVATE c_std_99)
+        if(JAPIC_BUNDLE_STD_FS AND TARGET japic_std_fs)
+            add_executable(japic_quickjs_std_fs_smoke
+                "${JAPIC_SOURCE_DIR}/examples/quickjs_std_fs_smoke.c")
+            target_include_directories(japic_quickjs_std_fs_smoke PRIVATE
+                "${JAPIC_SOURCE_DIR}/include")
+            target_link_libraries(japic_quickjs_std_fs_smoke PRIVATE
+                japic_quickjs japic_std_fs)
+            target_compile_features(japic_quickjs_std_fs_smoke PRIVATE c_std_99)
+        endif()
     endif()
 endif()

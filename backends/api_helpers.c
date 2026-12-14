@@ -79,6 +79,62 @@ japic_status_t japic_create_string(japic_env_t *env, const uint8_t *data,
     return env->api->create_string(env, data, size, result);
 }
 
+#define JAPIC_DEFINE_CREATE_HELPER(name, field, type) \
+japic_status_t name(japic_env_t *env, type value, japic_handle_t *result) \
+{ \
+    size_t offset = offsetof(japic_vtable_t, field); \
+    if (result == NULL) return JAPIC_ERR_INVALID_ARGUMENT; \
+    *result = JAPIC_INVALID_HANDLE; \
+    if (!has_api_field(env, offset, sizeof(env->api->field)) || \
+        env->api->field == NULL) return JAPIC_ERR_UNSUPPORTED; \
+    return env->api->field(env, value, result); \
+}
+
+JAPIC_DEFINE_CREATE_HELPER(japic_create_boolean, create_boolean, int)
+JAPIC_DEFINE_CREATE_HELPER(japic_create_number, create_number, double)
+JAPIC_DEFINE_CREATE_HELPER(japic_create_integer, create_integer, int64_t)
+
+#undef JAPIC_DEFINE_CREATE_HELPER
+
+japic_status_t japic_create_bytes(japic_env_t *env, const uint8_t *data,
+                                  size_t size, japic_handle_t *result)
+{
+    size_t offset = offsetof(japic_vtable_t, create_bytes);
+    if (result == NULL || (data == NULL && size != 0))
+        return JAPIC_ERR_INVALID_ARGUMENT;
+    *result = JAPIC_INVALID_HANDLE;
+    if (!has_api_field(env, offset, sizeof(env->api->create_bytes)) ||
+        env->api->create_bytes == NULL) return JAPIC_ERR_UNSUPPORTED;
+    return env->api->create_bytes(env, data, size, result);
+}
+
+japic_status_t japic_create_promise(japic_env_t *env, japic_handle_t *promise,
+                                    japic_handle_t *resolve,
+                                    japic_handle_t *reject)
+{
+    size_t offset = offsetof(japic_vtable_t, create_promise);
+    if (!promise || !resolve || !reject) return JAPIC_ERR_INVALID_ARGUMENT;
+    *promise = *resolve = *reject = JAPIC_INVALID_HANDLE;
+    if (!has_api_field(env, offset, sizeof(env->api->create_promise)) ||
+        !env->api->create_promise) return JAPIC_ERR_UNSUPPORTED;
+    return env->api->create_promise(env, promise, resolve, reject);
+}
+
+#define JAPIC_DEFINE_PROMISE_HELPER(name, field) \
+japic_status_t name(japic_env_t *env, japic_handle_t resolver, \
+                    japic_handle_t value) \
+{ \
+    size_t offset = offsetof(japic_vtable_t, field); \
+    if (!has_api_field(env, offset, sizeof(env->api->field)) || \
+        !env->api->field) return JAPIC_ERR_UNSUPPORTED; \
+    return env->api->field(env, resolver, value); \
+}
+
+JAPIC_DEFINE_PROMISE_HELPER(japic_promise_resolve, promise_resolve)
+JAPIC_DEFINE_PROMISE_HELPER(japic_promise_reject, promise_reject)
+
+#undef JAPIC_DEFINE_PROMISE_HELPER
+
 japic_status_t japic_set_property(japic_env_t *env, japic_handle_t object,
                                   const char *name, size_t name_size,
                                   japic_handle_t value)

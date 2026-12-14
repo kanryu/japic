@@ -166,6 +166,114 @@ static japic_status_t quickjs_create_string(japic_env_t *env,
                                               (const char *)data, size), result);
 }
 
+static japic_status_t quickjs_create_boolean(japic_env_t *env, int value,
+                                             japic_handle_t *result)
+{
+    japic_quickjs_state_t *state = state_from_env(env);
+    if (state == NULL || result == NULL) return JAPIC_ERR_INVALID_ARGUMENT;
+    return store_value(state, JS_NewBool(state->context, value != 0), result);
+}
+
+static japic_status_t quickjs_create_number(japic_env_t *env, double value,
+                                            japic_handle_t *result)
+{
+    japic_quickjs_state_t *state = state_from_env(env);
+    if (state == NULL || result == NULL) return JAPIC_ERR_INVALID_ARGUMENT;
+    return store_value(state, JS_NewFloat64(state->context, value), result);
+}
+
+static japic_status_t quickjs_create_integer(japic_env_t *env, int64_t value,
+                                             japic_handle_t *result)
+{
+    japic_quickjs_state_t *state = state_from_env(env);
+    if (state == NULL || result == NULL) return JAPIC_ERR_INVALID_ARGUMENT;
+    return store_value(state, JS_NewInt64(state->context, value), result);
+}
+
+static japic_status_t quickjs_create_bytes(japic_env_t *env,
+                                           const uint8_t *data, size_t size,
+                                           japic_handle_t *result)
+{
+    japic_quickjs_state_t *state = state_from_env(env);
+    if (state == NULL || result == NULL || (data == NULL && size != 0)) {
+        return JAPIC_ERR_INVALID_ARGUMENT;
+    }
+    return store_value(state,
+                       JS_NewUint8ArrayCopy(state->context, data, size),
+                       result);
+}
+
+static japic_status_t quickjs_create_promise(japic_env_t *env,
+                                             japic_handle_t *promise,
+                                             japic_handle_t *resolve,
+                                             japic_handle_t *reject)
+{
+    japic_quickjs_state_t *state = state_from_env(env);
+    JSValue resolving[2];
+    japic_status_t status;
+    if (state == NULL || promise == NULL || resolve == NULL || reject == NULL) {
+        return JAPIC_ERR_INVALID_ARGUMENT;
+    }
+    resolving[0] = JS_UNDEFINED;
+    resolving[1] = JS_UNDEFINED;
+    *promise = *resolve = *reject = JAPIC_INVALID_HANDLE;
+    status = store_value(state, JS_NewPromiseCapability(state->context, resolving),
+                         promise);
+    if (status != JAPIC_OK) {
+        JS_FreeValue(state->context, resolving[0]);
+        JS_FreeValue(state->context, resolving[1]);
+        return status;
+    }
+    status = store_value(state, resolving[0], resolve);
+    if (status != JAPIC_OK) {
+        JS_FreeValue(state->context, resolving[1]);
+        return status;
+    }
+    status = store_value(state, resolving[1], reject);
+    if (status != JAPIC_OK) {
+        return status;
+    }
+    return JAPIC_OK;
+}
+
+static japic_status_t quickjs_promise_settle(japic_env_t *env,
+                                             japic_handle_t resolver,
+                                             japic_handle_t value)
+{
+    japic_quickjs_state_t *state = state_from_env(env);
+    JSValue *resolver_value;
+    JSValue *value_handle = NULL;
+    JSValueConst settle_value = JS_UNDEFINED;
+    JSValue result;
+    if (state == NULL || !get_slot(state, resolver, &resolver_value) ||
+        (value != JAPIC_INVALID_HANDLE && !get_slot(state, value, &value_handle))) {
+        return JAPIC_ERR_INVALID_ARGUMENT;
+    }
+    if (value_handle != NULL) settle_value = *value_handle;
+    result = JS_Call(state->context, *resolver_value, JS_UNDEFINED, 1,
+                     &settle_value);
+    if (JS_IsException(result)) {
+        JS_FreeValue(state->context, result);
+        return JAPIC_ERR_ENGINE;
+    }
+    JS_FreeValue(state->context, result);
+    return JAPIC_OK;
+}
+
+static japic_status_t quickjs_promise_resolve(japic_env_t *env,
+                                              japic_handle_t resolver,
+                                              japic_handle_t value)
+{
+    return quickjs_promise_settle(env, resolver, value);
+}
+
+static japic_status_t quickjs_promise_reject(japic_env_t *env,
+                                             japic_handle_t resolver,
+                                             japic_handle_t value)
+{
+    return quickjs_promise_settle(env, resolver, value);
+}
+
 static japic_status_t quickjs_get_value(japic_env_t *env, japic_handle_t handle,
                                          japic_value_t *result)
 {
@@ -512,7 +620,14 @@ static const japic_vtable_t quickjs_vtable = {
     quickjs_call,
     quickjs_throw_error,
     quickjs_attach_external,
-    quickjs_get_external
+    quickjs_get_external,
+    quickjs_create_boolean,
+    quickjs_create_number,
+    quickjs_create_integer,
+    quickjs_create_bytes,
+    quickjs_create_promise,
+    quickjs_promise_resolve,
+    quickjs_promise_reject
 };
 
 japic_status_t japic_quickjs_adapter_bind(japic_quickjs_t *instance)

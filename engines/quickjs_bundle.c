@@ -154,3 +154,17 @@ japic_status_t japic_quickjs_eval_bool(japic_quickjs_t *instance,
     JS_FreeValue((JSContext *)instance->context, value);
     return JAPIC_OK;
 }
+
+japic_status_t japic_quickjs_run_pending_jobs(japic_quickjs_t *instance)
+{
+    JSContext *context = NULL;
+    int status;
+    if (instance == NULL || instance->runtime == NULL) {
+        return JAPIC_ERR_INVALID_ARGUMENT;
+    }
+    do {
+        status = JS_ExecutePendingJob((JSRuntime *)instance->runtime, &context);
+        if (status < 0) return JAPIC_ERR_ENGINE;
+    } while (status > 0);
+    return JAPIC_OK;
+}

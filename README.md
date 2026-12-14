@@ -43,6 +43,35 @@ Because `src/app_bindings.c` only depends on `japic.h`, migrating `my_app` to an
 * **LibJS:** `-DJAPIC_ENABLE_LIBJS=ON -DJAPIC_FETCH_LIBJS=ON` → link `japic_libjs`
 * **Espruino:** `-DJAPIC_ENABLE_ESPRUINO=ON -DJAPIC_FETCH_ESPRUINO=ON` → link `japic_espruino`
 
+Standard native libraries are opt-in and are enabled independently from the
+engine selection. `JAPIC_BUNDLE_STD=ON` enables the standard bundle, while each
+feature is selected by its own switch. The first feature is filesystem access:
+
+```sh
+cmake -S . -B build-std \
+  -DJAPIC_BUNDLE_STD=ON \
+  -DJAPIC_BUNDLE_STD_FS=ON
+```
+
+Feature switches are rejected unless `JAPIC_BUNDLE_STD=ON` is also set.
+The standard namespace defaults to `japic@std/` and can be overridden with
+`-DJAPIC_STD_BASE="myapp@std/"`.
+
+Standard-library implementations live under `std/` (for example,
+`std/fs/japic_std_fs.c`); `examples/` contains standalone demonstration
+plugins and is not the source of the bundled standard library.
+
+The standard filesystem bundle follows Deno's filesystem naming: it provides
+`readTextFile()` as a Promise-returning API, `readTextFileSync()`,
+`writeTextFileSync()`, and `mkdirSync()`, while retaining the legacy
+`readFile()` alias. The current asynchronous implementation performs the
+permission-checked read synchronously and resolves the Promise immediately;
+an engine scheduler can replace this with true asynchronous I/O later.
+The bundle also exposes `stat()` and `statSync()` with `isFile`,
+`isDirectory`, `size`, and `mtimeMs` fields.
+`writeTextFile()` and `mkdir()` provide Promise-returning counterparts to the
+synchronous write and directory-creation APIs.
+
 ---
 
 ## Supported Engines
@@ -64,6 +93,22 @@ All seven engines are independently built and tested in CI against the same shar
 ## Core Architecture
 
 * **Versioned C ABI & Forward Compatibility:** `japic_vtable_t`, `japic_env_t`, and `japic_plugin_t` carry `abi_version` and `struct_size` metadata. Safe dispatcher helpers (`japic_begin_scope()`, `japic_create_object()`, `japic_get_external()`, etc.) check `struct_size` and return `JAPIC_ERR_UNSUPPORTED` when called against older implementations.
+
+### Primitive and asynchronous values
+
+The public ABI provides engine-independent constructors for common JavaScript
+values: `japic_create_boolean()`, `japic_create_number()`,
+`japic_create_integer()`, and `japic_create_bytes()`. The byte constructor
+represents a JavaScript `Uint8Array`. Promise construction is exposed through
+`japic_create_promise()`, which returns handles for the promise, its resolve
+function, and its reject function; `japic_promise_resolve()` and
+`japic_promise_reject()` settle those functions with another value handle.
+
+These functions use the same versioned VTable and handle-scope rules as the
+existing constructors. An adapter that does not implement a newly added
+operation returns `JAPIC_ERR_UNSUPPORTED`, preserving compatibility with
+older engines and plugins. QuickJS currently provides the complete primitive,
+`Uint8Array`, and Promise implementation.
 * **Engine-Independent Handles & Scopes:** Engine values are abstracted as integer handle IDs (`japic_handle_t`) managed via `japic_begin_scope()` / `japic_end_scope()`, with length-delimited byte strings (`japic_bytes_t`). This keeps the ABI binary-safe for both `DIRECT` and `IPC_SANDBOX` execution.
 * **External State & Lifecycle Management:** Native C structs can be bound to JavaScript objects with `japic_attach_external()` / `japic_get_external()`, running user-supplied finalizers on cleanup. Hosts validate plugins with `japic_plugin_validate()` and tear them down cleanly with `japic_plugin_shutdown()`.
 * **Cross-Platform Dynamic Loader:** `include/japic_loader.h` wraps `LoadLibraryA` / `GetProcAddress` on Windows and `dlopen` / `dlsym` on POSIX to load shared plugins exporting `japic_plugin_entry`.

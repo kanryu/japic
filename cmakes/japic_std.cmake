@@ -1,0 +1,18 @@
+if(NOT JAPIC_BUNDLE_STD)
+    return()
+endif()
+
+set(JAPIC_STD_LIBRARIES "" CACHE INTERNAL
+    "Libraries enabled by the japic standard bundle")
+
+add_compile_definitions(JAPIC_STD_BASE="${JAPIC_STD_BASE}")
+
+if(JAPIC_BUNDLE_STD_FS)
+    include("${JAPIC_CMAKE_DIR}/japic_std_fs.cmake")
+endif()
+
+if(JAPIC_STD_LIBRARIES)
+    # Apply enabled standard libraries to engine and worker targets declared
+    # by the engine-specific CMake includes that follow this file.
+    link_libraries(${JAPIC_STD_LIBRARIES})
+endif()

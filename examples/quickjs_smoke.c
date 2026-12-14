@@ -77,6 +77,44 @@ int main(int argc, char **argv)
     puts("[PASS] QuickJS runtime initialization");
 
     {
+        const uint8_t bytes[] = {1u, 2u, 3u};
+        const uint8_t text[] = {'r', 'e', 's', 'o', 'l', 'v', 'e', 'd'};
+        japic_handle_t boolean_value = JAPIC_INVALID_HANDLE;
+        japic_handle_t integer_value = JAPIC_INVALID_HANDLE;
+        japic_handle_t number_value = JAPIC_INVALID_HANDLE;
+        japic_handle_t bytes_value = JAPIC_INVALID_HANDLE;
+        japic_handle_t promise = JAPIC_INVALID_HANDLE;
+        japic_handle_t resolve = JAPIC_INVALID_HANDLE;
+        japic_handle_t reject = JAPIC_INVALID_HANDLE;
+        japic_handle_t resolved_value = JAPIC_INVALID_HANDLE;
+        japic_value_t value;
+
+        if (japic_create_boolean(&instance.env, 1, &boolean_value) != JAPIC_OK ||
+            japic_create_integer(&instance.env, 42, &integer_value) != JAPIC_OK ||
+            japic_create_number(&instance.env, 3.5, &number_value) != JAPIC_OK ||
+            japic_create_bytes(&instance.env, bytes, sizeof(bytes), &bytes_value) != JAPIC_OK ||
+            japic_create_promise(&instance.env, &promise, &resolve, &reject) != JAPIC_OK ||
+            japic_create_string(&instance.env, text, sizeof(text), &resolved_value) != JAPIC_OK ||
+            japic_promise_resolve(&instance.env, resolve, resolved_value) != JAPIC_OK ||
+            japic_get_value(&instance.env, integer_value, &value) != JAPIC_OK ||
+            value.type != JAPIC_VALUE_NUMBER || value.as.number != 42.0 ||
+            japic_quickjs_publish_global(&instance, "japicBytes", bytes_value) != JAPIC_OK ||
+            japic_quickjs_publish_global(&instance, "japicPromise", promise) != JAPIC_OK ||
+            japic_quickjs_eval_bool(&instance,
+                                    "japicBytes instanceof Uint8Array && "
+                                    "japicBytes.length === 3 && "
+                                    "japicBytes[1] === 2 && "
+                                    "japicPromise instanceof Promise",
+                                    &success) != JAPIC_OK || !success) {
+            puts("[FAIL] Primitive, Uint8Array, and Promise creation");
+            japic_quickjs_shutdown(&instance);
+            unload_dynamic(&loaded, dynamic);
+            return 2;
+        }
+        puts("[PASS] Primitive, Uint8Array, and Promise creation");
+    }
+
+    {
         japic_handle_t object;
         status = japic_plugin_validate(plugin);
         if (status == JAPIC_OK) {

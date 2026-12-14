@@ -5,6 +5,8 @@
 #include <string.h>
 #if defined(_WIN32)
 #  include <direct.h>
+#else
+#  include <sys/stat.h>
 #endif
 
 static japic_status_t fs_error(japic_env_t *env, const char *message)
@@ -114,10 +116,127 @@ static japic_status_t fs_read_file(japic_env_t *env, japic_handle_t this_value,
     return status;
 }
 
+static japic_status_t fs_write_text_file_sync(japic_env_t *env,
+                                              japic_handle_t this_value,
+                                              const japic_handle_t *argv,
+                                              size_t argc,
+                                              japic_handle_t *result,
+                                              void *user_data)
+{
+    japic_value_t path_value;
+    japic_value_t text_value;
+    FILE *file = NULL;
+    char *path = NULL;
+    japic_status_t status;
+    (void)this_value;
+    (void)user_data;
+    if (env == NULL || argv == NULL || (argc != 2u && argc != 3u) ||
+        result == NULL)
+        return fs_error(env, "writeTextFileSync expects path and data");
+    status = japic_get_value(env, argv[0], &path_value);
+    if (status != JAPIC_OK || path_value.type != JAPIC_VALUE_STRING ||
+        path_value.as.string.data == NULL ||
+        memchr(path_value.as.string.data, '\0', path_value.as.string.size) != NULL ||
+        has_parent_segment((const char *)path_value.as.string.data,
+                           path_value.as.string.size)) {
+        if (status == JAPIC_OK && path_value.type == JAPIC_VALUE_STRING)
+            free((void *)path_value.as.string.data);
+        return fs_error(env, "unsafe filesystem path");
+    }
+    path = (char *)malloc(path_value.as.string.size + 1u);
+    if (path == NULL) {
+        free((void *)path_value.as.string.data);
+        return JAPIC_ERR_OUT_OF_MEMORY;
+    }
+    memcpy(path, path_value.as.string.data, path_value.as.string.size);
+    path[path_value.as.string.size] = '\0';
+    free((void *)path_value.as.string.data);
+    status = japic_env_check_fs(env, path);
+    if (status != JAPIC_OK) {
+        free(path);
+        return fs_error(env, "filesystem permission denied");
+    }
+    status = japic_get_value(env, argv[1], &text_value);
+    if (status != JAPIC_OK || text_value.type != JAPIC_VALUE_STRING ||
+        text_value.as.string.data == NULL) {
+        if (status == JAPIC_OK && text_value.type == JAPIC_VALUE_STRING)
+            free((void *)text_value.as.string.data);
+        free(path);
+        return fs_error(env, "writeTextFileSync data must be a string");
+    }
+    file = fopen(path, "wb");
+    free(path);
+    if (file == NULL) {
+        free((void *)text_value.as.string.data);
+        return fs_error(env, "unable to open file for writing");
+    }
+    if (fwrite(text_value.as.string.data, 1u, text_value.as.string.size, file) !=
+        text_value.as.string.size) {
+        fclose(file);
+        free((void *)text_value.as.string.data);
+        return fs_error(env, "unable to write file");
+    }
+    fclose(file);
+    free((void *)text_value.as.string.data);
+    *result = JAPIC_INVALID_HANDLE;
+    return JAPIC_OK;
+}
+
+static japic_status_t fs_mkdir_sync(japic_env_t *env, japic_handle_t this_value,
+                                    const japic_handle_t *argv, size_t argc,
+                                    japic_handle_t *result, void *user_data)
+{
+    japic_value_t path_value;
+    char *path;
+    int rc;
+    (void)this_value;
+    (void)user_data;
+    if (env == NULL || argv == NULL || (argc != 1u && argc != 2u) ||
+        result == NULL)
+        return fs_error(env, "mkdirSync expects a path");
+    memset(&path_value, 0, sizeof(path_value));
+    if (japic_get_value(env, argv[0], &path_value) != JAPIC_OK ||
+        path_value.type != JAPIC_VALUE_STRING || path_value.as.string.data == NULL ||
+        memchr(path_value.as.string.data, '\0', path_value.as.string.size) != NULL ||
+        has_parent_segment((const char *)path_value.as.string.data,
+                           path_value.as.string.size)) {
+        if (path_value.type == JAPIC_VALUE_STRING)
+            free((void *)path_value.as.string.data);
+        return fs_error(env, "unsafe filesystem path");
+    }
+    path = (char *)malloc(path_value.as.string.size + 1u);
+    if (path == NULL) {
+        free((void *)path_value.as.string.data);
+        return JAPIC_ERR_OUT_OF_MEMORY;
+    }
+    memcpy(path, path_value.as.string.data, path_value.as.string.size);
+    path[path_value.as.string.size] = '\0';
+    free((void *)path_value.as.string.data);
+    if (japic_env_check_fs(env, path) != JAPIC_OK) {
+        free(path);
+        return fs_error(env, "filesystem permission denied");
+    }
+#if defined(_WIN32)
+    rc = _mkdir(path);
+#else
+    rc = mkdir(path, 0777);
+#endif
+    free(path);
+    if (rc != 0)
+        return fs_error(env, "unable to create directory");
+    *result = JAPIC_INVALID_HANDLE;
+    return JAPIC_OK;
+}
+
 static japic_status_t fs_initialize(japic_env_t *env, japic_handle_t *exports)
 {
     static const japic_property_def_t definitions[] = {
-        {"readFile", sizeof("readFile") - 1u, fs_read_file, NULL}
+        {"readFile", sizeof("readFile") - 1u, fs_read_file, NULL},
+        {"readTextFileSync", sizeof("readTextFileSync") - 1u,
+         fs_read_file, NULL},
+        {"writeTextFileSync", sizeof("writeTextFileSync") - 1u,
+         fs_write_text_file_sync, NULL},
+        {"mkdirSync", sizeof("mkdirSync") - 1u, fs_mkdir_sync, NULL}
     };
     if (env == NULL || exports == NULL) return JAPIC_ERR_INVALID_ARGUMENT;
     if (japic_create_object(env, exports) != JAPIC_OK) {
