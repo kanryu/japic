@@ -266,6 +266,51 @@ if(BUILD_TESTING)
                              "$<TARGET_FILE:japic_net_shared>")
         endif()
     endif()
+    if(TARGET japic_ipc_worker_libjs)
+        add_test(NAME japic.ipc_libjs_worker_control
+                 COMMAND japic_ipc_process_test
+                         "$<TARGET_FILE:japic_ipc_worker_libjs>")
+
+        add_executable(japic_ipc_libjs_eval_test
+            "${JAPIC_SOURCE_DIR}/tests/test_ipc_quickjs_eval.c")
+        target_include_directories(japic_ipc_libjs_eval_test PRIVATE
+            "${JAPIC_SOURCE_DIR}/include")
+        target_link_libraries(japic_ipc_libjs_eval_test PRIVATE japic_ipc japic_direct)
+        target_compile_features(japic_ipc_libjs_eval_test PRIVATE c_std_99)
+        add_test(NAME japic.ipc_libjs_eval
+                 COMMAND japic_ipc_libjs_eval_test
+                         "$<TARGET_FILE:japic_ipc_worker_libjs>")
+
+        if(TARGET japic_demo_shared)
+            add_executable(japic_ipc_libjs_plugin_test
+                "${JAPIC_SOURCE_DIR}/tests/test_ipc_quickjs_plugin.c")
+            target_include_directories(japic_ipc_libjs_plugin_test PRIVATE
+                "${JAPIC_SOURCE_DIR}/include")
+            target_link_libraries(japic_ipc_libjs_plugin_test PRIVATE japic_ipc japic_direct)
+            target_compile_features(japic_ipc_libjs_plugin_test PRIVATE c_std_99)
+            add_test(NAME japic.ipc_libjs_plugin
+                     COMMAND japic_ipc_libjs_plugin_test
+                             "$<TARGET_FILE:japic_ipc_worker_libjs>"
+                             "$<TARGET_FILE:japic_demo_shared>")
+        endif()
+
+        if(TARGET japic_fs_shared AND TARGET japic_net_shared)
+            add_executable(japic_ipc_libjs_permissions_test
+                "${JAPIC_SOURCE_DIR}/tests/test_ipc_quickjs_permissions.c")
+            target_include_directories(japic_ipc_libjs_permissions_test PRIVATE
+                "${JAPIC_SOURCE_DIR}/include")
+            target_link_libraries(japic_ipc_libjs_permissions_test PRIVATE japic_ipc japic_direct)
+            target_compile_features(japic_ipc_libjs_permissions_test PRIVATE c_std_99)
+            add_test(NAME japic.ipc_libjs_permissions
+                     COMMAND japic_ipc_libjs_permissions_test
+                             "$<TARGET_FILE:japic_ipc_worker_libjs>"
+                             "$<TARGET_FILE:japic_fs_shared>"
+                             "${JAPIC_SOURCE_DIR}/examples"
+                             "${JAPIC_SOURCE_DIR}/examples/japic_fs_fixture.txt"
+                             "${JAPIC_SOURCE_DIR}/CMakeLists.txt"
+                             "$<TARGET_FILE:japic_net_shared>")
+        endif()
+    endif()
 
     add_executable(japic_abi_test "${JAPIC_SOURCE_DIR}/tests/test_abi.c")
     target_include_directories(japic_abi_test PRIVATE "${JAPIC_SOURCE_DIR}/include")
