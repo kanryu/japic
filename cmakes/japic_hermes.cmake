@@ -125,5 +125,17 @@ if(JAPIC_ENABLE_HERMES)
         target_include_directories(japic_hermes_net_smoke PRIVATE "${JAPIC_SOURCE_DIR}/include" "${_japic_hermes_source_dir}/API" "${_japic_hermes_source_dir}/include")
         target_link_libraries(japic_hermes_net_smoke PRIVATE japic_hermes)
         target_compile_features(japic_hermes_net_smoke PRIVATE cxx_std_17)
+        if(JAPIC_BUNDLE_STD_FS AND TARGET japic_std_fs)
+            add_executable(japic_hermes_std_fs_smoke
+                "${JAPIC_SOURCE_DIR}/examples/hermes_std_fs_smoke.cpp")
+            target_include_directories(japic_hermes_std_fs_smoke PRIVATE
+                "${JAPIC_SOURCE_DIR}/include"
+                "${JAPIC_SOURCE_DIR}/examples"
+                "${_japic_hermes_source_dir}/API"
+                "${_japic_hermes_source_dir}/include")
+            target_link_libraries(japic_hermes_std_fs_smoke PRIVATE
+                japic_hermes japic_std_fs)
+            target_compile_features(japic_hermes_std_fs_smoke PRIVATE cxx_std_17)
+        endif()
     endif()
 endif()

@@ -356,6 +356,11 @@ if(BUILD_TESTING)
                      "$<TARGET_FILE:japic_fs_shared>"
                      "${JAPIC_SOURCE_DIR}/examples/japic_fs_fixture.txt")
             add_test(NAME japic.hermes_net_smoke COMMAND japic_hermes_net_smoke "$<TARGET_FILE:japic_net_shared>")
+            if(JAPIC_BUNDLE_STD_FS AND TARGET japic_hermes_std_fs_smoke)
+                add_test(NAME japic.hermes_std_fs_smoke
+                         COMMAND japic_hermes_std_fs_smoke
+                                 "${JAPIC_SOURCE_DIR}/examples/japic_fs_fixture.txt")
+            endif()
         endif()
         if(JAPIC_BACKEND STREQUAL "DIRECT" AND JAPIC_ENABLE_JERRYSCRIPT)
             add_test(NAME japic.jerryscript_smoke COMMAND japic_jerryscript_smoke
@@ -386,6 +391,13 @@ if(BUILD_TESTING)
         endif()
         if(JAPIC_BACKEND STREQUAL "DIRECT" AND JAPIC_ENABLE_ESPRUINO)
             add_test(NAME japic.espruino_smoke COMMAND japic_espruino_smoke)
+        endif()
+        if(JAPIC_BACKEND STREQUAL "DIRECT" AND JAPIC_ENABLE_LIBJS)
+            if(JAPIC_BUNDLE_STD_FS AND TARGET japic_libjs_std_fs_smoke)
+                add_test(NAME japic.libjs_std_fs_smoke
+                         COMMAND japic_libjs_std_fs_smoke
+                                 "${JAPIC_SOURCE_DIR}/examples/japic_fs_fixture.txt")
+            endif()
         endif()
     endif()
 endif()

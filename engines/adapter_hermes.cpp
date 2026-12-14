@@ -569,6 +569,22 @@ japic_env_t *get_env(Runtime &runtime) {
         ? nullptr : &holder->state->env;
 }
 
+japic_status_t publish_global(Runtime &runtime, const char *name,
+                              japic_handle_t value) {
+    HermesStateHolder *holder = holder_from_runtime(runtime);
+    if (holder == nullptr || holder->state == nullptr || name == nullptr)
+        return JAPIC_ERR_INVALID_ARGUMENT;
+    try {
+        Value *value_ptr = get_value(holder->state.get(), value);
+        if (value_ptr == nullptr)
+            return JAPIC_ERR_INVALID_ARGUMENT;
+        runtime.global().setProperty(runtime, name, Value(runtime, *value_ptr));
+        return JAPIC_OK;
+    } catch (...) {
+        return JAPIC_ERR_ENGINE;
+    }
+}
+
 japic_status_t eval(Runtime &runtime, japic_handle_t target, const char *script,
                     size_t script_size, uint8_t **result, size_t *result_size) {
     HermesStateHolder *holder;

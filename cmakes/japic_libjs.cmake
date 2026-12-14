@@ -102,5 +102,14 @@ if(JAPIC_ENABLE_LIBJS)
         if(BUILD_TESTING)
             add_test(NAME japic.libjs_smoke COMMAND japic_libjs_smoke)
         endif()
+        if(JAPIC_BUNDLE_STD_FS AND TARGET japic_std_fs)
+            add_executable(japic_libjs_std_fs_smoke
+                "${JAPIC_SOURCE_DIR}/examples/libjs_std_fs_smoke.cpp")
+            target_include_directories(japic_libjs_std_fs_smoke PRIVATE
+                "${JAPIC_SOURCE_DIR}/include")
+            target_link_libraries(japic_libjs_std_fs_smoke PRIVATE
+                japic_libjs japic_std_fs)
+            target_compile_features(japic_libjs_std_fs_smoke PRIVATE cxx_std_20)
+        endif()
     endif()
 endif()

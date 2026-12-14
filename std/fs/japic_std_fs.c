@@ -379,7 +379,12 @@ static const japic_plugin_t fs_plugin = {
     NULL
 };
 
-JAPIC_PLUGIN_EXPORT const japic_plugin_t *japic_plugin_entry(void)
+const japic_plugin_t *japic_std_fs_plugin(void)
 {
     return &fs_plugin;
+}
+
+JAPIC_PLUGIN_EXPORT const japic_plugin_t *japic_plugin_entry(void)
+{
+    return japic_std_fs_plugin();
 }
