@@ -80,5 +80,14 @@ if(JAPIC_ENABLE_DUKTAPE)
         target_include_directories(japic_duktape_net_smoke PRIVATE "${JAPIC_SOURCE_DIR}/include")
         target_link_libraries(japic_duktape_net_smoke PRIVATE japic_duktape)
         target_compile_features(japic_duktape_net_smoke PRIVATE c_std_99)
+        if(JAPIC_BUNDLE_STD_FS AND TARGET japic_std_fs)
+            add_executable(japic_duktape_std_fs_smoke
+                "${JAPIC_SOURCE_DIR}/examples/duktape_std_fs_smoke.c")
+            target_include_directories(japic_duktape_std_fs_smoke PRIVATE
+                "${JAPIC_SOURCE_DIR}/include")
+            target_link_libraries(japic_duktape_std_fs_smoke PRIVATE
+                japic_duktape japic_std_fs)
+            target_compile_features(japic_duktape_std_fs_smoke PRIVATE c_std_99)
+        endif()
     endif()
 endif()

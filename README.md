@@ -72,6 +72,13 @@ The bundle also exposes `stat()` and `statSync()` with `isFile`,
 `writeTextFile()` and `mkdir()` provide Promise-returning counterparts to the
 synchronous write and directory-creation APIs.
 
+The asynchronous standard-FS entries require an engine Promise implementation
+and a way to service its pending jobs. QuickJS is currently the reference
+implementation. Duktape 2.7 does not expose a built-in Promise/job-queue API
+in its public C interface. The adapter therefore uses a small synchronous
+thenable fallback for `.then()`-based host APIs; it is not a standards-compliant
+Promise or microtask queue. Synchronous entries remain independently usable.
+
 ---
 
 ## Supported Engines
