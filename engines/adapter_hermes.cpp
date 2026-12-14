@@ -158,6 +158,101 @@ static japic_status_t hermes_create_string(japic_env_t *env, const uint8_t *data
     }
 }
 
+static japic_status_t hermes_create_boolean(japic_env_t *env, int value,
+                                             japic_handle_t *result) {
+    HermesState *state = state_from(env);
+    if (state == nullptr || result == nullptr) return JAPIC_ERR_INVALID_ARGUMENT;
+    try { return store_value(state, Value(value != 0), result); }
+    catch (...) { return JAPIC_ERR_ENGINE; }
+}
+
+static japic_status_t hermes_create_number(japic_env_t *env, double value,
+                                            japic_handle_t *result) {
+    HermesState *state = state_from(env);
+    if (state == nullptr || result == nullptr) return JAPIC_ERR_INVALID_ARGUMENT;
+    try { return store_value(state, Value(value), result); }
+    catch (...) { return JAPIC_ERR_ENGINE; }
+}
+
+static japic_status_t hermes_create_integer(japic_env_t *env, int64_t value,
+                                             japic_handle_t *result) {
+    return hermes_create_number(env, static_cast<double>(value), result);
+}
+
+static japic_status_t hermes_create_bytes(japic_env_t *env, const uint8_t *data,
+                                          size_t size, japic_handle_t *result) {
+    HermesState *state = state_from(env);
+    if (state == nullptr || result == nullptr || (data == nullptr && size != 0))
+        return JAPIC_ERR_INVALID_ARGUMENT;
+    try {
+        std::string source = "new Uint8Array([";
+        for (size_t i = 0; i < size; ++i) {
+            if (i != 0) source += ',';
+            source += std::to_string(static_cast<unsigned int>(data[i]));
+        }
+        source += "])";
+        std::shared_ptr<const Buffer> buffer =
+            std::make_shared<JapicHermesScriptBuffer>(source);
+        return store_value(state, state->runtime->evaluateJavaScript(buffer, "<japic-bytes>"), result);
+    } catch (const std::bad_alloc &) { return JAPIC_ERR_OUT_OF_MEMORY; }
+    catch (...) { return JAPIC_ERR_ENGINE; }
+}
+
+static japic_status_t hermes_create_promise(japic_env_t *env,
+                                             japic_handle_t *promise,
+                                             japic_handle_t *resolve,
+                                             japic_handle_t *reject) {
+    HermesState *state = state_from(env);
+    if (state == nullptr || promise == nullptr || resolve == nullptr || reject == nullptr)
+        return JAPIC_ERR_INVALID_ARGUMENT;
+    try {
+        std::string source = "(()=>{let r,j;let p=new Promise((a,b)=>{r=a;j=b;});return {p,r,j};})()";
+        std::shared_ptr<const Buffer> buffer =
+            std::make_shared<JapicHermesScriptBuffer>(source);
+        Value capability = state->runtime->evaluateJavaScript(buffer, "<japic-promise>");
+        Object object = capability.asObject(*state->runtime);
+        Value p = object.getProperty(*state->runtime, "p");
+        Value r = object.getProperty(*state->runtime, "r");
+        Value j = object.getProperty(*state->runtime, "j");
+        if (!p.isObject() || !r.isObject() || !j.isObject()) return JAPIC_ERR_ENGINE;
+        if (store_value(state, std::move(p), promise) != JAPIC_OK) return JAPIC_ERR_OUT_OF_MEMORY;
+        if (store_value(state, std::move(r), resolve) != JAPIC_OK) return JAPIC_ERR_OUT_OF_MEMORY;
+        if (store_value(state, std::move(j), reject) != JAPIC_OK) return JAPIC_ERR_OUT_OF_MEMORY;
+        return JAPIC_OK;
+    } catch (const std::bad_alloc &) { return JAPIC_ERR_OUT_OF_MEMORY; }
+    catch (...) { return JAPIC_ERR_ENGINE; }
+}
+
+static japic_status_t hermes_promise_settle(japic_env_t *env,
+                                             japic_handle_t resolver,
+                                             japic_handle_t value) {
+    HermesState *state = state_from(env);
+    Value *resolver_value = get_value(state, resolver);
+    Value *value_handle = value == JAPIC_INVALID_HANDLE ? nullptr : get_value(state, value);
+    if (state == nullptr || resolver_value == nullptr || !resolver_value->isObject() ||
+        (value != JAPIC_INVALID_HANDLE && value_handle == nullptr))
+        return JAPIC_ERR_INVALID_ARGUMENT;
+    try {
+        Function function = resolver_value->asObject(*state->runtime).asFunction(*state->runtime);
+        Value argument = value == JAPIC_INVALID_HANDLE
+            ? Value::undefined() : Value(*state->runtime, *value_handle);
+        function.call(*state->runtime, argument);
+        return JAPIC_OK;
+    } catch (...) { return JAPIC_ERR_ENGINE; }
+}
+
+static japic_status_t hermes_promise_resolve(japic_env_t *env,
+                                              japic_handle_t resolver,
+                                              japic_handle_t value) {
+    return hermes_promise_settle(env, resolver, value);
+}
+
+static japic_status_t hermes_promise_reject(japic_env_t *env,
+                                             japic_handle_t resolver,
+                                             japic_handle_t value) {
+    return hermes_promise_settle(env, resolver, value);
+}
+
 static japic_status_t hermes_get_value(japic_env_t *env, japic_handle_t handle,
                                        japic_value_t *result) {
     HermesState *state = state_from(env);
@@ -389,7 +484,10 @@ static const japic_vtable_t hermes_vtable = {
     JAPIC_ABI_VERSION, static_cast<uint32_t>(sizeof(japic_vtable_t)),
     hermes_begin_scope, hermes_end_scope, hermes_create_object, hermes_create_string,
     hermes_get_value, hermes_set_property, hermes_define_properties, hermes_call,
-    hermes_throw_error, hermes_attach_external, hermes_get_external
+    hermes_throw_error, hermes_attach_external, hermes_get_external,
+    hermes_create_boolean, hermes_create_number, hermes_create_integer,
+    hermes_create_bytes, hermes_create_promise, hermes_promise_resolve,
+    hermes_promise_reject
 };
 
 std::unique_ptr<Runtime> create_runtime_with_plugin(
