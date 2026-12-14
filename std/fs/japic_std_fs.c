@@ -384,7 +384,9 @@ const japic_plugin_t *japic_std_fs_plugin(void)
     return &fs_plugin;
 }
 
+#if !defined(JAPIC_STD_FS_STATIC)
 JAPIC_PLUGIN_EXPORT const japic_plugin_t *japic_plugin_entry(void)
 {
     return japic_std_fs_plugin();
 }
+#endif

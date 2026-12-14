@@ -15,6 +15,7 @@ target_compile_features(japic_std_fs PUBLIC c_std_99)
 target_compile_definitions(japic_std_fs PUBLIC
     JAPIC_BUNDLE_STD=1
     JAPIC_BUNDLE_STD_FS=1
+    JAPIC_STD_FS_STATIC=1
     JAPIC_STD_BASE="${JAPIC_STD_BASE}")
 
 set(JAPIC_STD_LIBRARIES "${JAPIC_STD_LIBRARIES};japic_std_fs"

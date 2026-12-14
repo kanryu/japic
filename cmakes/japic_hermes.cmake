@@ -111,7 +111,7 @@ if(JAPIC_ENABLE_HERMES)
             "${JAPIC_SOURCE_DIR}/include"
             "${_japic_hermes_source_dir}/API"
             "${_japic_hermes_source_dir}/include")
-        target_link_libraries(japic_hermes_smoke PRIVATE japic_hermes)
+        target_link_libraries(japic_hermes_smoke PRIVATE japic_hermes japic_demo_plugin)
         target_compile_features(japic_hermes_smoke PRIVATE cxx_std_17)
         add_executable(japic_hermes_fs_smoke
             "${JAPIC_SOURCE_DIR}/examples/hermes_fs_smoke.cpp")
