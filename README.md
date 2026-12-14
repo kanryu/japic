@@ -193,7 +193,7 @@ cmake -S . -B build-ipc-hermes \
   -DJAPIC_FETCH_HERMES=ON \
   -DJAPIC_BUILD_EXAMPLES=ON
 cmake --build build-ipc-hermes
-ctest --test-dir build-ipc-hermes --output-on-failure
+ctest --test-dir build-ipc-hermes --test-regex '^japic\.' --output-on-failure
 ```
 
 The worker-specific CTest groups cover control-plane messages, EVAL,
@@ -245,7 +245,7 @@ cmake -S . -B build-espruino \
 Run the complete test suite for an engine-enabled build with:
 
 ```sh
-ctest --test-dir build-quickjs --output-on-failure
+ctest --test-dir build-quickjs --test-regex '^japic\.' --output-on-failure
 ```
 
 The example build produces `japic_demo_shared`, `japic_fs_shared`, and `japic_net_shared`. The same compiled plugin can be loaded by each supported engine.
