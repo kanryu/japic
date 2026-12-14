@@ -97,6 +97,100 @@ static japic_status_t libjs_string(japic_env_t *env, const uint8_t *data,
     return store_value(state, JS::Value(string.ptr()), result);
 }
 
+static japic_status_t libjs_boolean(japic_env_t *env, int value, japic_handle_t *result)
+{
+    auto *state = state_from_env(env);
+    if (!state || !result) return JAPIC_ERR_INVALID_ARGUMENT;
+    return store_value(state, JS::Value(value != 0), result);
+}
+
+static japic_status_t libjs_number(japic_env_t *env, double value, japic_handle_t *result)
+{
+    auto *state = state_from_env(env);
+    if (!state || !result) return JAPIC_ERR_INVALID_ARGUMENT;
+    return store_value(state, JS::Value(value), result);
+}
+
+static japic_status_t libjs_integer(japic_env_t *env, int64_t value,
+                                    japic_handle_t *result)
+{
+    return libjs_number(env, static_cast<double>(value), result);
+}
+
+static japic_status_t libjs_eval_expression(libjs_state_t *state,
+                                            std::string const& source,
+                                            japic_handle_t *result)
+{
+    auto parsed = JS::Script::parse(StringView(source), *state->context->realm,
+                                    StringView("japic", 5));
+    if (parsed.is_error()) return JAPIC_ERR_ENGINE;
+    auto value = state->vm->bytecode_interpreter().run(*parsed.value());
+    if (value.is_error()) return JAPIC_ERR_ENGINE;
+    return store_value(state, value.value(), result);
+}
+
+static japic_status_t libjs_bytes(japic_env_t *env, const uint8_t *data,
+                                  size_t size, japic_handle_t *result)
+{
+    auto *state = state_from_env(env);
+    if (!state || !result || (!data && size)) return JAPIC_ERR_INVALID_ARGUMENT;
+    try {
+        std::string source = "new Uint8Array([";
+        for (size_t i = 0; i < size; ++i) {
+            if (i) source += ',';
+            source += std::to_string(static_cast<unsigned int>(data[i]));
+        }
+        source += "])";
+        return libjs_eval_expression(state, source, result);
+    } catch (std::bad_alloc const&) { return JAPIC_ERR_OUT_OF_MEMORY; }
+}
+
+static japic_status_t libjs_promise(japic_env_t *env, japic_handle_t *promise,
+                                    japic_handle_t *resolve, japic_handle_t *reject)
+{
+    auto *state = state_from_env(env);
+    if (!state || !promise || !resolve || !reject) return JAPIC_ERR_INVALID_ARGUMENT;
+    japic_handle_t capability = JAPIC_INVALID_HANDLE;
+    auto status = libjs_eval_expression(
+        state, "(()=>{let r,j;let p=new Promise((a,b)=>{r=a;j=b;});return {p,r,j};})()",
+        &capability);
+    if (status != JAPIC_OK) return status;
+    auto object = state->slots[capability].value().as_object();
+    auto p_completion = object.get("p");
+    auto r_completion = object.get("r");
+    auto j_completion = object.get("j");
+    if (p_completion.is_error() || r_completion.is_error() || j_completion.is_error())
+        return JAPIC_ERR_ENGINE;
+    auto p = p_completion.value();
+    auto r = r_completion.value();
+    auto j = j_completion.value();
+    status = store_value(state, p, promise);
+    if (status == JAPIC_OK) status = store_value(state, r, resolve);
+    if (status == JAPIC_OK) status = store_value(state, j, reject);
+    return status;
+}
+
+static japic_status_t libjs_settle(japic_env_t *env, japic_handle_t resolver,
+                                   japic_handle_t value)
+{
+    auto *state = state_from_env(env);
+    if (!valid_handle(state, resolver) || !state->slots[resolver].value().is_function())
+        return JAPIC_ERR_INVALID_ARGUMENT;
+    if (value != JAPIC_INVALID_HANDLE && !valid_handle(state, value))
+        return JAPIC_ERR_INVALID_ARGUMENT;
+    AK::Vector<JS::Value> args;
+    args.append(value == JAPIC_INVALID_HANDLE ? JS::js_undefined()
+                                              : state->slots[value].value());
+    auto called = state->slots[resolver].value().as_function().internal_call(
+        JS::js_undefined(), args.span());
+    return called.is_error() ? JAPIC_ERR_ENGINE : JAPIC_OK;
+}
+
+static japic_status_t libjs_resolve(japic_env_t *env, japic_handle_t resolver,
+                                    japic_handle_t value) { return libjs_settle(env, resolver, value); }
+static japic_status_t libjs_reject(japic_env_t *env, japic_handle_t resolver,
+                                   japic_handle_t value) { return libjs_settle(env, resolver, value); }
+
 static japic_status_t libjs_get(japic_env_t *env, japic_handle_t handle,
                                 japic_value_t *result)
 {
@@ -228,7 +322,8 @@ static japic_status_t libjs_throw(japic_env_t *env, const uint8_t *message,
 static const japic_vtable_t libjs_vtable = {
     JAPIC_ABI_VERSION, (uint32_t)sizeof(japic_vtable_t), libjs_begin, libjs_end,
     libjs_object, libjs_string, libjs_get, libjs_set, libjs_define, libjs_call,
-    libjs_throw, nullptr, nullptr
+    libjs_throw, nullptr, nullptr, libjs_boolean, libjs_number, libjs_integer,
+    libjs_bytes, libjs_promise, libjs_resolve, libjs_reject
 };
 
 japic_status_t japic_libjs_init_with_permissions(

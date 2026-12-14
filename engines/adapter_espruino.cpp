@@ -122,6 +122,96 @@ static japic_status_t espruino_string(japic_env_t *env, const uint8_t *data,
     return store(state, value, result);
 }
 
+static japic_status_t espruino_boolean(japic_env_t *env, int value, japic_handle_t *result)
+{
+    auto *state = static_cast<espruino_state_t *>(env ? env->backend_data : nullptr);
+    if (!state || !result) return JAPIC_ERR_INVALID_ARGUMENT;
+    activate(state);
+    return store(state, jsvNewFromBool(value != 0), result);
+}
+
+static japic_status_t espruino_number(japic_env_t *env, double value, japic_handle_t *result)
+{
+    auto *state = static_cast<espruino_state_t *>(env ? env->backend_data : nullptr);
+    if (!state || !result) return JAPIC_ERR_INVALID_ARGUMENT;
+    activate(state);
+    return store(state, jsvNewFromFloat(static_cast<JsVarFloat>(value)), result);
+}
+
+static japic_status_t espruino_integer(japic_env_t *env, int64_t value,
+                                       japic_handle_t *result)
+{
+    auto *state = static_cast<espruino_state_t *>(env ? env->backend_data : nullptr);
+    if (!state || !result) return JAPIC_ERR_INVALID_ARGUMENT;
+    activate(state);
+    return store(state, jsvNewFromLongInteger(static_cast<long long>(value)), result);
+}
+
+static japic_status_t espruino_eval_value(espruino_state_t *state,
+                                          std::string const& source,
+                                          japic_handle_t *result)
+{
+    activate(state);
+    auto *value = ejs_exec(state->instance, source.c_str(), false);
+    if (!value) return JAPIC_ERR_ENGINE;
+    return store(state, value, result);
+}
+
+static japic_status_t espruino_bytes(japic_env_t *env, const uint8_t *data,
+                                     size_t size, japic_handle_t *result)
+{
+    auto *state = static_cast<espruino_state_t *>(env ? env->backend_data : nullptr);
+    if (!state || !result || (!data && size)) return JAPIC_ERR_INVALID_ARGUMENT;
+    try {
+        std::string source = "new Uint8Array([";
+        for (size_t i = 0; i < size; ++i) {
+            if (i) source += ',';
+            source += std::to_string(static_cast<unsigned int>(data[i]));
+        }
+        source += "])";
+        return espruino_eval_value(state, source, result);
+    } catch (const std::bad_alloc &) { return JAPIC_ERR_OUT_OF_MEMORY; }
+}
+
+static japic_status_t espruino_promise(japic_env_t *env, japic_handle_t *promise,
+                                       japic_handle_t *resolve, japic_handle_t *reject)
+{
+    auto *state = static_cast<espruino_state_t *>(env ? env->backend_data : nullptr);
+    japic_handle_t capability = JAPIC_INVALID_HANDLE;
+    if (!state || !promise || !resolve || !reject) return JAPIC_ERR_INVALID_ARGUMENT;
+    auto status = espruino_eval_value(
+        state, "(()=>{let r,j;let p=new Promise((a,b)=>{r=a;j=b;});return {p,r,j};})()",
+        &capability);
+    if (status != JAPIC_OK) return status;
+    auto *object = state->handles[capability];
+    auto *p = jsvObjectGetChildIfExists(object, "p");
+    auto *r = jsvObjectGetChildIfExists(object, "r");
+    auto *j = jsvObjectGetChildIfExists(object, "j");
+    if (!p || !r || !j) { if (p) jsvUnLock(p); if (r) jsvUnLock(r); if (j) jsvUnLock(j); return JAPIC_ERR_ENGINE; }
+    status = store(state, p, promise);
+    if (status == JAPIC_OK) status = store(state, r, resolve);
+    if (status == JAPIC_OK) status = store(state, j, reject);
+    return status;
+}
+
+static japic_status_t espruino_settle(japic_env_t *env, japic_handle_t resolver,
+                                      japic_handle_t value)
+{
+    auto *state = static_cast<espruino_state_t *>(env ? env->backend_data : nullptr);
+    if (!valid(state, resolver) || (value != JAPIC_INVALID_HANDLE && !valid(state, value)))
+        return JAPIC_ERR_INVALID_ARGUMENT;
+    activate(state);
+    JsVar *argument = value == JAPIC_INVALID_HANDLE ? ejs_exec(state->instance, "undefined", false) : jsvLockAgainSafe(state->handles[value]);
+    auto *returned = jspExecuteFunction(state->handles[resolver], jswrap_global(), 1, &argument);
+    jsvUnLock(argument);
+    if (!returned) return JAPIC_ERR_ENGINE;
+    jsvUnLock(returned);
+    return JAPIC_OK;
+}
+
+static japic_status_t espruino_resolve(japic_env_t *env, japic_handle_t resolver, japic_handle_t value) { return espruino_settle(env, resolver, value); }
+static japic_status_t espruino_reject(japic_env_t *env, japic_handle_t resolver, japic_handle_t value) { return espruino_settle(env, resolver, value); }
+
 static japic_status_t espruino_get(japic_env_t *env, japic_handle_t handle,
                                    japic_value_t *result)
 {
@@ -317,7 +407,8 @@ static const japic_vtable_t espruino_vtable = {
     JAPIC_ABI_VERSION, (uint32_t)sizeof(japic_vtable_t), espruino_begin,
     espruino_end, espruino_object, espruino_string, espruino_get, espruino_set,
     espruino_define, espruino_call, espruino_throw,
-    nullptr, nullptr
+    nullptr, nullptr, espruino_boolean, espruino_number, espruino_integer,
+    espruino_bytes, espruino_promise, espruino_resolve, espruino_reject
 };
 
 uint64_t ejs_get_microseconds()
