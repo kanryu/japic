@@ -2,7 +2,7 @@
 
 **JavaScript API for C** — an engine-agnostic, versioned C ABI and CMake integration layer for JavaScript native plugins and embedded application scripting, with a built-in default-deny permission model.
 
-Write your native bindings once in pure C, and run them across **QuickJS**, **Hermes**, **JerryScript**, **Duktape**, **Moddable XS**, and **LibJS**—either as dynamically loaded shared plugins (`.dll` / `.so` / `.dylib`) or as host application APIs exposed to embedded scripts.
+Write your native bindings once in pure C, and run them across **QuickJS**, **Hermes**, **JerryScript**, **Duktape**, **Moddable XS**, **LibJS**, and **Espruino**—either as dynamically loaded shared plugins (`.dll` / `.so` / `.dylib`) or as host application APIs exposed to embedded scripts.
 
 ---
 
@@ -41,6 +41,7 @@ Because `src/app_bindings.c` only depends on `japic.h`, migrating `my_app` to an
 * **Duktape:** `-DJAPIC_ENABLE_DUKTAPE=ON -DJAPIC_FETCH_DUKTAPE=ON` → link `japic_duktape`
 * **Moddable XS:** `-DJAPIC_ENABLE_XS=ON -DJAPIC_FETCH_XS=ON` → link `japic_xs`
 * **LibJS:** `-DJAPIC_ENABLE_LIBJS=ON -DJAPIC_FETCH_LIBJS=ON` → link `japic_libjs`
+* **Espruino:** `-DJAPIC_ENABLE_ESPRUINO=ON -DJAPIC_FETCH_ESPRUINO=ON` → link `japic_espruino`
 
 ---
 
@@ -54,8 +55,9 @@ Because `src/app_bindings.c` only depends on `japic.h`, migrating `my_app` to an
 | **Duktape** | C | Stack-based C API | `engines/adapter_duktape.c` | Official v2.7.0 release archive |
 | **Moddable XS** | C | Host API and remembered slots | `engines/adapter_xs.c` | `Moddable-OpenSource/moddable` (Git) |
 | **LibJS** | C++20 | SerenityOS VM and GC handles | `engines/adapter_libjs.cpp` | `SerenityOS/serenity` Lagom build |
+| **Espruino** | C++17 adapter over C | Embedded interpreter and `JsVar` handles | `engines/adapter_espruino.cpp` | `espruino/Espruino` (`BOARD=EMBED`) |
 
-All six engines are independently built and tested in CI against the same shared demo, filesystem, and network plugins.
+All seven engines are independently built and tested in CI against the same shared demo, filesystem, and network plugins where the engine adapter exposes native callbacks. Espruino provides evaluation, scoped `JsVar` handles, object property access, native callback registration, and direct callback invocation through its adapter bridge.
 
 ---
 
@@ -133,6 +135,13 @@ Lagom. `JAPIC_FETCH_LIBJS=ON` fetches the SerenityOS source tree; alternatively,
 set `JAPIC_LIBJS_SOURCE_DIR` to an existing checkout. LibJS currently requires
 CMake 3.21 or newer and a C++20-capable toolchain.
 
+Espruino is generated from the official embedded target. It requires GNU Make,
+Python 3, and a checkout containing the `BOARD=EMBED` generator.
+`JAPIC_FETCH_ESPRUINO=ON` fetches the repository automatically; alternatively,
+set `JAPIC_ESPRUINO_SOURCE_DIR` to an existing checkout. The generated
+`espruino_embedded.c`, `espruino_embedded.h`, and `jstypes.h` files are build
+artifacts and are not committed to the japic repository.
+
 ## Build and Test
 
 The CMake integration can bundle a JavaScript engine into the build by enabling
@@ -189,7 +198,7 @@ ctest --test-dir build-ipc-hermes --output-on-failure
 
 The worker-specific CTest groups cover control-plane messages, EVAL,
 shared-plugin loading, and filesystem/network permissions. The same tests are
-registered for QuickJS, Hermes, JerryScript, Duktape, Moddable XS, and LibJS (when the
+registered for QuickJS, Hermes, JerryScript, Duktape, Moddable XS, LibJS, and Espruino (when the
 required engine sources are available). The test implementations use the common IPC
 backend API; their historical `test_ipc_quickjs_*` filenames do not imply a
 QuickJS dependency.
@@ -204,7 +213,7 @@ cmake --build build-quickjs
 
 ```
 
-Use the corresponding options to bundle Hermes, JerryScript, Duktape, Moddable XS, or LibJS:
+Use the corresponding options to bundle Hermes, JerryScript, Duktape, Moddable XS, LibJS, or Espruino:
 
 ```sh
 cmake -S . -B build-hermes \
@@ -227,6 +236,10 @@ cmake -S . -B build-libjs \
   -DJAPIC_ENABLE_LIBJS=ON \
   -DJAPIC_FETCH_LIBJS=ON
 
+cmake -S . -B build-espruino \
+  -DJAPIC_ENABLE_ESPRUINO=ON \
+  -DJAPIC_FETCH_ESPRUINO=ON
+
 ```
 
 Run the complete test suite for an engine-enabled build with:
@@ -247,11 +260,12 @@ Filesystem permission checks are deny-by-default. The filesystem example normali
 
 ## Continuous Integration
 
-GitHub Actions runs a matrix for QuickJS, Hermes, JerryScript, Duktape, Moddable XS, and LibJS in both `DIRECT` and `IPC_SANDBOX` modes. Each job fetches its engine dependency, performs a Release build, and runs the complete CTest suite, including control-plane, EVAL, shared-plugin, filesystem-permission, and network-permission tests.
+GitHub Actions runs a matrix for QuickJS, Hermes, JerryScript, Duktape, Moddable XS, LibJS, and Espruino in both `DIRECT` and `IPC_SANDBOX` modes. Each job fetches its engine dependency, performs a Release build, and runs the complete CTest suite, including control-plane, EVAL, shared-plugin, filesystem-permission, and network-permission tests where supported by the adapter.
 
 ## Known Limitations
 
 * Duktape external-state cleanup is covered by a dedicated shutdown/GC smoke test; its engine-specific finalizer integration is still being refined.
+* Espruino supports evaluation, basic values, object properties, handle scopes, native callback registration, and `CALL`. External values are not yet implemented by its adapter.
 * FetchContent dependencies should be pinned to immutable commits or release archives for reproducible production builds.
 * The public ABI is experimental and may change before a stable release.
 

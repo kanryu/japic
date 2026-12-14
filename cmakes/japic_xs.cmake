@@ -65,6 +65,8 @@ if(JAPIC_ENABLE_XS)
         mxUseDefaultAbort=1)
     if(WIN32 AND CMAKE_C_COMPILER_ID STREQUAL "GNU")
         target_compile_definitions(japic_xs PRIVATE _MSC_VER=1900)
+    endif()
+    if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
         target_compile_options(japic_xs PRIVATE
             "-include${JAPIC_SOURCE_DIR}/include/japic_xs_mingw_compat.h")
     endif()

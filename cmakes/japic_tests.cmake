@@ -369,5 +369,20 @@ if(BUILD_TESTING)
                      "${JAPIC_SOURCE_DIR}/examples/japic_fs_fixture.txt")
             add_test(NAME japic.duktape_net_smoke COMMAND japic_duktape_net_smoke "$<TARGET_FILE:japic_net_shared>")
         endif()
+        if(JAPIC_BACKEND STREQUAL "DIRECT" AND JAPIC_ENABLE_ESPRUINO)
+            add_test(NAME japic.espruino_smoke COMMAND japic_espruino_smoke)
+        endif()
     endif()
+endif()
+
+if(JAPIC_BACKEND STREQUAL "IPC_SANDBOX" AND TARGET japic_ipc_worker_espruino)
+    add_executable(japic_ipc_espruino_eval_test
+        "${JAPIC_SOURCE_DIR}/tests/test_ipc_espruino_eval.c")
+    target_include_directories(japic_ipc_espruino_eval_test PRIVATE
+        "${JAPIC_SOURCE_DIR}/include")
+    target_link_libraries(japic_ipc_espruino_eval_test PRIVATE japic_ipc japic_direct)
+    target_compile_features(japic_ipc_espruino_eval_test PRIVATE c_std_99)
+    add_test(NAME japic.ipc_espruino_worker_eval
+             COMMAND japic_ipc_espruino_eval_test
+                     "$<TARGET_FILE:japic_ipc_worker_espruino>")
 endif()

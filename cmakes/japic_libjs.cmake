@@ -61,7 +61,19 @@ if(JAPIC_ENABLE_LIBJS)
 
     add_library(japic_libjs STATIC
         "${JAPIC_SOURCE_DIR}/engines/adapter_libjs.cpp")
+    set(_japic_libjs_include_dirs
+        "${_japic_libjs_source_dir}"
+        "${_japic_libjs_source_dir}/Userland/Libraries"
+        "${CMAKE_BINARY_DIR}/libjs-lagom"
+        "${CMAKE_BINARY_DIR}/libjs-lagom/Userland/Libraries")
+    get_target_property(_japic_libjs_target_includes
+        LibJS INTERFACE_INCLUDE_DIRECTORIES)
+    if(_japic_libjs_target_includes AND
+       NOT _japic_libjs_target_includes STREQUAL "_japic_libjs_target_includes-NOTFOUND")
+        list(APPEND _japic_libjs_include_dirs ${_japic_libjs_target_includes})
+    endif()
     target_include_directories(japic_libjs PUBLIC "${JAPIC_SOURCE_DIR}/include")
+    target_include_directories(japic_libjs PUBLIC ${_japic_libjs_include_dirs})
     target_link_libraries(japic_libjs PUBLIC LibJS japic_loader japic_direct)
     target_compile_features(japic_libjs PUBLIC cxx_std_20)
 
