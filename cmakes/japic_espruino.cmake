@@ -46,6 +46,8 @@ if(JAPIC_ENABLE_ESPRUINO)
     set(_japic_espruino_generated_h "${_japic_espruino_generated_dir}/espruino_embedded.h")
     set(_japic_espruino_generated_types "${_japic_espruino_generated_dir}/jstypes.h")
     set(_japic_espruino_main_c "${_japic_espruino_generated_dir}/espruino_main.c")
+    set(_japic_espruino_wrapper_c "${_japic_espruino_source_dir}/gen/jswrapper.c")
+    set(_japic_espruino_pininfo_c "${_japic_espruino_source_dir}/gen/jspininfo.c")
     file(MAKE_DIRECTORY "${_japic_espruino_generated_dir}")
     file(READ "${_japic_espruino_source_dir}/targets/embed/main.c" _japic_espruino_main)
     string(REPLACE
@@ -61,6 +63,8 @@ if(JAPIC_ENABLE_ESPRUINO)
         OUTPUT "${_japic_espruino_generated_c}"
                "${_japic_espruino_generated_h}"
                "${_japic_espruino_generated_types}"
+               "${_japic_espruino_wrapper_c}"
+               "${_japic_espruino_pininfo_c}"
         COMMAND "${CMAKE_COMMAND}" -E make_directory "${_japic_espruino_generated_dir}"
         COMMAND "${CMAKE_COMMAND}" -E chdir "${_japic_espruino_source_dir}"
                 "${CMAKE_COMMAND}" -E env PYTHONUTF8=1
@@ -90,10 +94,16 @@ if(JAPIC_ENABLE_ESPRUINO)
                 "${_japic_espruino_source_dir}/targets/embed/embed.h"
                 "${JAPIC_CMAKE_DIR}/espruino_fixup.cmake"
         VERBATIM)
+    set_source_files_properties(
+        "${_japic_espruino_wrapper_c}"
+        "${_japic_espruino_pininfo_c}"
+        PROPERTIES GENERATED TRUE)
     add_custom_target(japic_espruino_generate
         DEPENDS "${_japic_espruino_generated_c}"
                 "${_japic_espruino_generated_h}"
-                "${_japic_espruino_generated_types}")
+                "${_japic_espruino_generated_types}"
+                "${_japic_espruino_wrapper_c}"
+                "${_japic_espruino_pininfo_c}")
 
     add_library(japic_espruino STATIC
         "${_japic_espruino_source_dir}/src/jslex.c"
@@ -104,12 +114,12 @@ if(JAPIC_ENABLE_ESPRUINO)
         "${_japic_espruino_source_dir}/src/jsnative.c"
         "${_japic_espruino_source_dir}/src/jsparse.c"
         "${JAPIC_CMAKE_DIR}/espruino_host_stubs.c"
-        "${_japic_espruino_source_dir}/gen/jswrapper.c"
+        "${_japic_espruino_wrapper_c}"
         "${_japic_espruino_source_dir}/libs/compression/heatshrink/heatshrink_encoder.c"
         "${_japic_espruino_source_dir}/libs/compression/heatshrink/heatshrink_decoder.c"
         "${_japic_espruino_source_dir}/libs/compression/compress_heatshrink.c"
         "${_japic_espruino_main_c}"
-        "${_japic_espruino_source_dir}/gen/jspininfo.c"
+        "${_japic_espruino_pininfo_c}"
         "${_japic_espruino_source_dir}/src/jswrap_array.c"
         "${_japic_espruino_source_dir}/src/jswrap_arraybuffer.c"
         "${_japic_espruino_source_dir}/src/jswrap_dataview.c"

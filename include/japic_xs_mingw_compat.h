@@ -1,6 +1,14 @@
 #ifndef JAPIC_XS_MINGW_COMPAT_H
 #define JAPIC_XS_MINGW_COMPAT_H
 
+#if !defined(_WIN32) && !defined(_GNU_SOURCE)
+#define _GNU_SOURCE 1
+#endif
+
+#if !defined(_WIN32)
+#include <dlfcn.h>
+#endif
+
 #include <stdlib.h>
 
 #if defined(__GNUC__) || defined(__clang__)

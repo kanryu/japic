@@ -17,6 +17,7 @@
 #include <memory>
 #include <new>
 #include <string>
+#include <utility>
 #include <vector>
 
 struct japic_handle_scope_t {
@@ -29,6 +30,13 @@ struct libjs_state_t {
     std::vector<JS::Handle<JS::Value>> slots;
     std::string pending_error;
     japic_env_t *env { nullptr };
+
+    libjs_state_t(NonnullRefPtr<JS::VM> vm_value,
+                  NonnullOwnPtr<JS::ExecutionContext> context_value)
+        : vm(std::move(vm_value))
+        , context(std::move(context_value))
+    {
+    }
 };
 
 static libjs_state_t *state_from_env(japic_env_t *env)
@@ -229,16 +237,16 @@ japic_status_t japic_libjs_init_with_permissions(
     if (!instance)
         return JAPIC_ERR_INVALID_ARGUMENT;
     std::memset(instance, 0, sizeof(*instance));
-    auto *state = new (std::nothrow) libjs_state_t;
-    if (!state)
-        return JAPIC_ERR_OUT_OF_MEMORY;
     auto vm = JS::VM::create();
     if (vm.is_error()) {
-        delete state;
         return JAPIC_ERR_OUT_OF_MEMORY;
     }
-    state->vm = vm.release_value();
-    state->context = JS::create_simple_execution_context<JS::GlobalObject>(*state->vm);
+    auto vm_value = vm.release_value();
+    auto context = JS::create_simple_execution_context<JS::GlobalObject>(*vm_value);
+    auto *state = new (std::nothrow) libjs_state_t(std::move(vm_value),
+                                                   std::move(context));
+    if (!state)
+        return JAPIC_ERR_OUT_OF_MEMORY;
     state->slots.emplace_back(JS::make_handle(JS::js_undefined()));
     state->env = &instance->env;
     instance->vm = state->vm.ptr();
@@ -280,7 +288,7 @@ japic_status_t japic_libjs_eval(japic_libjs_t *instance, japic_handle_t target,
         state->context->realm->global_object().define_direct_property(
             "__japic_eval_target", state->slots[target].value(), JS::default_attributes);
     auto parsed = JS::Script::parse(StringView(script, script_size), *state->context->realm,
-                                    "japic");
+                                    StringView("japic", 5));
     if (parsed.is_error())
         return JAPIC_ERR_ENGINE;
     auto value = state->vm->bytecode_interpreter().run(*parsed.value());
