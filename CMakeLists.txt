@@ -49,6 +49,10 @@ option(JAPIC_BUNDLE_STD_ENV
     "Bundle the standard environment native library" OFF)
 option(JAPIC_BUNDLE_STD_BASE64
     "Bundle the standard base64 native library" OFF)
+option(JAPIC_BUNDLE_STD_PROCESS
+    "Bundle the standard process native library" OFF)
+option(JAPIC_BUNDLE_STD_TIME
+    "Bundle the standard time native library" OFF)
 if(JAPIC_BUNDLE_STD_FS AND NOT JAPIC_BUNDLE_STD)
     message(FATAL_ERROR
         "JAPIC_BUNDLE_STD_FS requires JAPIC_BUNDLE_STD=ON")
@@ -68,6 +72,14 @@ endif()
 if(JAPIC_BUNDLE_STD_BASE64 AND NOT JAPIC_BUNDLE_STD)
     message(FATAL_ERROR
         "JAPIC_BUNDLE_STD_BASE64 requires JAPIC_BUNDLE_STD=ON")
+endif()
+if(JAPIC_BUNDLE_STD_PROCESS AND NOT JAPIC_BUNDLE_STD)
+    message(FATAL_ERROR
+        "JAPIC_BUNDLE_STD_PROCESS requires JAPIC_BUNDLE_STD=ON")
+endif()
+if(JAPIC_BUNDLE_STD_TIME AND NOT JAPIC_BUNDLE_STD)
+    message(FATAL_ERROR
+        "JAPIC_BUNDLE_STD_TIME requires JAPIC_BUNDLE_STD=ON")
 endif()
 if(JAPIC_BUNDLE_STD)
     add_compile_definitions(JAPIC_BUNDLE_STD=1)

@@ -173,5 +173,23 @@ if(JAPIC_ENABLE_QUICKJS)
                 japic_quickjs japic_std_base64)
             target_compile_features(japic_quickjs_std_base64_smoke PRIVATE c_std_99)
         endif()
+        if(JAPIC_BUNDLE_STD_PROCESS AND TARGET japic_std_process)
+            add_executable(japic_quickjs_std_process_smoke
+                "${JAPIC_SOURCE_DIR}/examples/quickjs_std_process_smoke.c")
+            target_include_directories(japic_quickjs_std_process_smoke PRIVATE
+                "${JAPIC_SOURCE_DIR}/include")
+            target_link_libraries(japic_quickjs_std_process_smoke PRIVATE
+                japic_quickjs japic_std_process)
+            target_compile_features(japic_quickjs_std_process_smoke PRIVATE c_std_99)
+        endif()
+        if(JAPIC_BUNDLE_STD_TIME AND TARGET japic_std_time)
+            add_executable(japic_quickjs_std_time_smoke
+                "${JAPIC_SOURCE_DIR}/examples/quickjs_std_time_smoke.c")
+            target_include_directories(japic_quickjs_std_time_smoke PRIVATE
+                "${JAPIC_SOURCE_DIR}/include")
+            target_link_libraries(japic_quickjs_std_time_smoke PRIVATE
+                japic_quickjs japic_std_time)
+            target_compile_features(japic_quickjs_std_time_smoke PRIVATE c_std_99)
+        endif()
     endif()
 endif()

@@ -97,6 +97,17 @@ tests cover QuickJS, Duktape, JerryScript, and Hermes; LibJS and Espruino
 targets are also defined for environments where their engine builds are
 available.
 
+The standard process bundle is enabled with `JAPIC_BUNDLE_STD_PROCESS=ON` and
+currently provides `cwd()`, `pid()`, and `platform()` through the
+`japicStdProcess` export. Direct smoke targets are defined for QuickJS,
+Duktape, JerryScript, Hermes, LibJS, and Espruino when their engine builds
+are available.
+
+The standard time bundle is enabled with `JAPIC_BUNDLE_STD_TIME=ON` and
+provides `now()` for Unix epoch milliseconds and `monotonicNow()` for a
+monotonic millisecond clock. QuickJS currently provides the reference smoke
+coverage.
+
 The asynchronous standard-FS entries require an engine Promise implementation
 and a way to service its pending jobs. QuickJS is currently the reference
 implementation. Duktape 2.7 does not expose a built-in Promise/job-queue API
