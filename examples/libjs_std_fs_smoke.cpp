@@ -54,8 +54,10 @@ int main(int argc, char **argv)
 
     char directory[512];
     char sync_directory[512];
+    char write_file[512];
     std::snprintf(directory, sizeof(directory), "%s/japic_libjs_std_dir", root);
     std::snprintf(sync_directory, sizeof(sync_directory), "%s/japic_libjs_std_sync_dir", root);
+    std::snprintf(write_file, sizeof(write_file), "%s/japic_libjs_std_write.txt", root);
 
     japic_permissions_t permissions;
     japic_permissions_init(&permissions);
@@ -84,7 +86,7 @@ int main(int argc, char **argv)
     std::snprintf(source, sizeof(source),
                   "japicStdFs.writeTextFileSync('%s', 'japic filesystem fixture\\n') === undefined && "
                   "japicStdFs.readTextFileSync('%s') === 'japic filesystem fixture\\n'",
-                  fixture, fixture);
+                  write_file, write_file);
     success = success && eval_is_true(&instance, source);
     std::snprintf(source, sizeof(source),
                   "japicStdFs.mkdirSync('%s') === undefined && "
@@ -101,7 +103,7 @@ int main(int argc, char **argv)
     success = success && eval_is_true(&instance, source);
     std::snprintf(source, sizeof(source), "japicStdFs.stat('%s') instanceof Promise", fixture);
     success = success && eval_is_true(&instance, source);
-    std::snprintf(source, sizeof(source), "japicStdFs.writeTextFile('%s', 'japic filesystem fixture\\n') instanceof Promise", fixture);
+    std::snprintf(source, sizeof(source), "japicStdFs.writeTextFile('%s', 'japic filesystem fixture\\n') instanceof Promise", write_file);
     success = success && eval_is_true(&instance, source);
     std::snprintf(source, sizeof(source), "japicStdFs.mkdir('%s') instanceof Promise", directory);
     success = success && eval_is_true(&instance, source);
@@ -114,6 +116,7 @@ int main(int argc, char **argv)
     japic_libjs_shutdown(&instance);
     remove_directory(directory);
     remove_directory(sync_directory);
+    (void)std::remove(write_file);
 
     std::puts(success ? "[PASS] LibJS standard FS smoke" : "[FAIL] LibJS standard FS smoke");
     return success ? 0 : 4;

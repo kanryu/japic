@@ -45,6 +45,8 @@ option(JAPIC_BUNDLE_STD_PATH
     "Bundle the standard path native library" OFF)
 option(JAPIC_BUNDLE_STD_NET
     "Bundle the standard network native library" OFF)
+option(JAPIC_BUNDLE_STD_ENV
+    "Bundle the standard environment native library" OFF)
 if(JAPIC_BUNDLE_STD_FS AND NOT JAPIC_BUNDLE_STD)
     message(FATAL_ERROR
         "JAPIC_BUNDLE_STD_FS requires JAPIC_BUNDLE_STD=ON")
@@ -56,6 +58,10 @@ endif()
 if(JAPIC_BUNDLE_STD_NET AND NOT JAPIC_BUNDLE_STD)
     message(FATAL_ERROR
         "JAPIC_BUNDLE_STD_NET requires JAPIC_BUNDLE_STD=ON")
+endif()
+if(JAPIC_BUNDLE_STD_ENV AND NOT JAPIC_BUNDLE_STD)
+    message(FATAL_ERROR
+        "JAPIC_BUNDLE_STD_ENV requires JAPIC_BUNDLE_STD=ON")
 endif()
 if(JAPIC_BUNDLE_STD)
     add_compile_definitions(JAPIC_BUNDLE_STD=1)

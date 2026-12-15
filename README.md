@@ -83,6 +83,13 @@ provides `checkHost(hostAndOptionalPort)`. It performs the same default-deny
 permission check as the network plugin without opening a socket; embedded NUL
 bytes are rejected before the host string reaches the permission layer.
 
+The standard environment bundle is enabled with `JAPIC_BUNDLE_STD_ENV=ON` and
+provides Deno-style `get(name)` and `has(name)` helpers. Missing variables are
+represented as `undefined`, and embedded NUL bytes in variable names are
+rejected. The direct smoke coverage currently includes QuickJS, Duktape,
+JerryScript, and Hermes; LibJS and Espruino targets are also defined for
+environments where their engine builds are available.
+
 The asynchronous standard-FS entries require an engine Promise implementation
 and a way to service its pending jobs. QuickJS is currently the reference
 implementation. Duktape 2.7 does not expose a built-in Promise/job-queue API

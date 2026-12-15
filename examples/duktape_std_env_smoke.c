@@ -1,0 +1,4 @@
+#include "japic_duktape.h"
+#include <stdio.h>
+const japic_plugin_t *japic_std_env_plugin(void);
+int main(void) { japic_duktape_t i; japic_handle_t e=JAPIC_INVALID_HANDLE; int r=0,ok; const japic_plugin_t *p=japic_std_env_plugin(); if(!p||japic_duktape_init(&i)!=JAPIC_OK||p->initialize(&i.env,&e)!=JAPIC_OK||japic_duktape_publish_global(&i,"japicStdEnv",e)!=JAPIC_OK)return 1; ok=japic_duktape_eval_bool(&i,"japicStdEnv.has('PATH')===true&&typeof japicStdEnv.get('PATH')==='string'",&r)==JAPIC_OK&&r; ok=ok&&japic_duktape_eval_bool(&i,"japicStdEnv.has('__japic_missing_env__')===false&&japicStdEnv.get('__japic_missing_env__')===undefined",&r)==JAPIC_OK&&r; ok=ok&&japic_duktape_eval_bool(&i,"japicStdEnv.get('BAD\\u0000KEY')",&r)!=JAPIC_OK; if(p->shutdown)p->shutdown(&i.env); japic_duktape_shutdown(&i); puts(ok?"[PASS] Duktape standard env smoke":"[FAIL] Duktape standard env smoke"); return ok?0:2; }

@@ -155,5 +155,14 @@ if(JAPIC_ENABLE_QUICKJS)
                 japic_quickjs japic_std_net)
             target_compile_features(japic_quickjs_std_net_smoke PRIVATE c_std_99)
         endif()
+        if(JAPIC_BUNDLE_STD_ENV AND TARGET japic_std_env)
+            add_executable(japic_quickjs_std_env_smoke
+                "${JAPIC_SOURCE_DIR}/examples/quickjs_std_env_smoke.c")
+            target_include_directories(japic_quickjs_std_env_smoke PRIVATE
+                "${JAPIC_SOURCE_DIR}/include")
+            target_link_libraries(japic_quickjs_std_env_smoke PRIVATE
+                japic_quickjs japic_std_env)
+            target_compile_features(japic_quickjs_std_env_smoke PRIVATE c_std_99)
+        endif()
     endif()
 endif()

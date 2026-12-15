@@ -58,6 +58,7 @@ int main(int argc, char **argv)
         const std::string root = fixture.substr(0, separator);
         const std::string directory = root + "/japic_hermes_std_dir";
         const std::string sync_directory = root + "/japic_hermes_std_sync_dir";
+        const std::string write_file = root + "/japic_hermes_std_write.txt";
 
         japic_permissions_t permissions;
         japic_permissions_init(&permissions);
@@ -78,8 +79,8 @@ int main(int argc, char **argv)
         success = success && eval_true(*runtime,
             "japicStdFs.readFile('" + fixture + "') === 'japic filesystem fixture\\n'");
         success = success && eval_true(*runtime,
-            "japicStdFs.writeTextFileSync('" + fixture + "', 'japic filesystem fixture\\n') === undefined && "
-            "japicStdFs.readTextFileSync('" + fixture + "') === 'japic filesystem fixture\\n'");
+            "japicStdFs.writeTextFileSync('" + write_file + "', 'japic filesystem fixture\\n') === undefined && "
+            "japicStdFs.readTextFileSync('" + write_file + "') === 'japic filesystem fixture\\n'");
         success = success && eval_true(*runtime,
             "japicStdFs.mkdirSync('" + sync_directory + "') === undefined && "
             "japicStdFs.statSync('" + sync_directory + "').isDirectory === true");
@@ -91,7 +92,7 @@ int main(int argc, char **argv)
         success = success && eval_true(*runtime,
             "japicStdFs.stat('" + fixture + "') instanceof Promise");
         success = success && eval_true(*runtime,
-            "japicStdFs.writeTextFile('" + fixture + "', 'japic filesystem fixture\\n') instanceof Promise");
+            "japicStdFs.writeTextFile('" + write_file + "', 'japic filesystem fixture\\n') instanceof Promise");
         success = success && eval_true(*runtime,
             "japicStdFs.mkdir('" + directory + "') instanceof Promise");
         success = success && !eval_true(*runtime,
@@ -105,6 +106,7 @@ int main(int argc, char **argv)
         japic_plugin_unload(&loaded);
         remove_directory(directory.c_str());
         remove_directory(sync_directory.c_str());
+        (void)std::remove(write_file.c_str());
         std::puts(success ? "[PASS] Hermes standard FS smoke"
                           : "[FAIL] Hermes standard FS smoke");
         return success ? 0 : 4;
