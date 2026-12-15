@@ -273,9 +273,21 @@ static japic_status_t hermes_get_value(japic_env_t *env, japic_handle_t handle,
         result->as.string.data = reinterpret_cast<const uint8_t *>(state->scratch.data());
         result->as.string.size = state->scratch.size();
     } else if (value->isObject()) {
-        result->type = value->asObject(*state->runtime).isFunction(*state->runtime)
-            ? JAPIC_VALUE_FUNCTION : JAPIC_VALUE_OBJECT;
-        result->as.handle = handle;
+        auto object = value->asObject(*state->runtime);
+        if (object.isUint8Array(*state->runtime)) {
+            auto bytes = object.getUint8Array(*state->runtime);
+            auto buffer = bytes.buffer(*state->runtime);
+            const size_t offset = bytes.byteOffset(*state->runtime);
+            const size_t length = bytes.byteLength(*state->runtime);
+            state->scratch.assign(reinterpret_cast<const char *>(buffer.data(*state->runtime)) + offset, length);
+            result->type = JAPIC_VALUE_BYTES;
+            result->as.string.data = reinterpret_cast<const uint8_t *>(state->scratch.data());
+            result->as.string.size = state->scratch.size();
+        } else {
+            result->type = object.isFunction(*state->runtime)
+                ? JAPIC_VALUE_FUNCTION : JAPIC_VALUE_OBJECT;
+            result->as.handle = handle;
+        }
     } else {
         result->type = JAPIC_VALUE_EXTERNAL;
         result->as.handle = handle;

@@ -53,6 +53,8 @@ option(JAPIC_BUNDLE_STD_PROCESS
     "Bundle the standard process native library" OFF)
 option(JAPIC_BUNDLE_STD_TIME
     "Bundle the standard time native library" OFF)
+option(JAPIC_BUNDLE_STD_ENCODING
+    "Bundle the standard encoding native library" OFF)
 if(JAPIC_BUNDLE_STD_FS AND NOT JAPIC_BUNDLE_STD)
     message(FATAL_ERROR
         "JAPIC_BUNDLE_STD_FS requires JAPIC_BUNDLE_STD=ON")
@@ -80,6 +82,10 @@ endif()
 if(JAPIC_BUNDLE_STD_TIME AND NOT JAPIC_BUNDLE_STD)
     message(FATAL_ERROR
         "JAPIC_BUNDLE_STD_TIME requires JAPIC_BUNDLE_STD=ON")
+endif()
+if(JAPIC_BUNDLE_STD_ENCODING AND NOT JAPIC_BUNDLE_STD)
+    message(FATAL_ERROR
+        "JAPIC_BUNDLE_STD_ENCODING requires JAPIC_BUNDLE_STD=ON")
 endif()
 if(JAPIC_BUNDLE_STD)
     add_compile_definitions(JAPIC_BUNDLE_STD=1)

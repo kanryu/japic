@@ -313,6 +313,34 @@ static japic_status_t quickjs_get_value(japic_env_t *env, japic_handle_t handle,
         result->type = JAPIC_VALUE_STRING;
         result->as.string.data = (const uint8_t *)state->scratch;
         result->as.string.size = state->scratch_size;
+    } else if (JS_GetTypedArrayType(*value) == JS_TYPED_ARRAY_UINT8) {
+        JSValue buffer;
+        size_t offset = 0;
+        size_t length = 0;
+        size_t element_size = 0;
+        size_t buffer_size = 0;
+        uint8_t *buffer_data;
+        buffer = JS_GetTypedArrayBuffer(state->context, *value, &offset,
+                                        &length, &element_size);
+        if (JS_IsException(buffer)) return JAPIC_ERR_ENGINE;
+        buffer_data = JS_GetArrayBuffer(state->context, &buffer_size, buffer);
+        if (buffer_data == NULL || offset > buffer_size ||
+            length > buffer_size - offset) {
+            JS_FreeValue(state->context, buffer);
+            return JAPIC_ERR_ENGINE;
+        }
+        free(state->scratch);
+        state->scratch = (char *)malloc(length == 0 ? 1u : length);
+        if (state->scratch == NULL) {
+            JS_FreeValue(state->context, buffer);
+            return JAPIC_ERR_OUT_OF_MEMORY;
+        }
+        memcpy(state->scratch, buffer_data + offset, length);
+        state->scratch_size = length;
+        JS_FreeValue(state->context, buffer);
+        result->type = JAPIC_VALUE_BYTES;
+        result->as.string.data = (const uint8_t *)state->scratch;
+        result->as.string.size = state->scratch_size;
     } else if (JS_IsFunction(state->context, *value)) {
         result->type = JAPIC_VALUE_FUNCTION;
         result->as.handle = handle;

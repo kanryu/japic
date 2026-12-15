@@ -108,6 +108,11 @@ provides `now()` for Unix epoch milliseconds and `monotonicNow()` for a
 monotonic millisecond clock. QuickJS currently provides the reference smoke
 coverage.
 
+The standard encoding bundle is enabled with `JAPIC_BUNDLE_STD_ENCODING=ON`.
+It provides UTF-8 `encode(text)` and `decode(bytes)` operations using
+`Uint8Array`; malformed UTF-8 is rejected. QuickJS currently provides the
+reference smoke coverage.
+
 The asynchronous standard-FS entries require an engine Promise implementation
 and a way to service its pending jobs. QuickJS is currently the reference
 implementation. Duktape 2.7 does not expose a built-in Promise/job-queue API

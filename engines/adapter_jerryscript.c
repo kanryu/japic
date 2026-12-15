@@ -82,6 +82,22 @@ static japic_status_t js_get(japic_env_t *env, japic_handle_t handle, japic_valu
 {
     jerry_state_t *state = (jerry_state_t *)env->backend_data; jerry_value_t value;
     if (!result || !get_slot(state, handle, &value)) return JAPIC_ERR_INVALID_ARGUMENT; memset(result, 0, sizeof(*result));
+    if (jerry_typedarray_type(value) == JERRY_TYPEDARRAY_UINT8) {
+        jerry_size_t offset = 0, byte_length = 0;
+        jerry_value_t buffer = jerry_typedarray_buffer(value, &offset, &byte_length);
+        if (jerry_value_is_exception(buffer)) return JAPIC_ERR_ENGINE;
+        char *copy = (char *)realloc(state->scratch, byte_length == 0 ? 1u : byte_length);
+        if (!copy) { jerry_value_free(buffer); return JAPIC_ERR_OUT_OF_MEMORY; }
+        state->scratch = copy;
+        if (jerry_arraybuffer_read(buffer, offset, (uint8_t *)copy, byte_length) != byte_length) {
+            jerry_value_free(buffer); return JAPIC_ERR_ENGINE;
+        }
+        jerry_value_free(buffer);
+        result->type = JAPIC_VALUE_BYTES;
+        result->as.string.data = (const uint8_t *)copy;
+        result->as.string.size = byte_length;
+        return JAPIC_OK;
+    }
     switch (jerry_value_type(value)) {
     case JERRY_TYPE_UNDEFINED: result->type = JAPIC_VALUE_UNDEFINED; break;
     case JERRY_TYPE_NULL: result->type = JAPIC_VALUE_NULL; break;

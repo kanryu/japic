@@ -139,5 +139,13 @@ if(JAPIC_ENABLE_JERRYSCRIPT)
             target_link_libraries(japic_jerryscript_std_process_smoke PRIVATE japic_jerryscript japic_std_process)
             target_compile_features(japic_jerryscript_std_process_smoke PRIVATE c_std_99)
         endif()
+        if(JAPIC_BUNDLE_STD_ENCODING AND TARGET japic_std_encoding)
+            add_executable(japic_jerryscript_std_encoding_smoke
+                "${JAPIC_SOURCE_DIR}/examples/jerryscript_std_encoding_smoke.c")
+            target_include_directories(japic_jerryscript_std_encoding_smoke PRIVATE
+                "${JAPIC_SOURCE_DIR}/include" "${_japic_jerryscript_source_dir}/jerry-core/include")
+            target_link_libraries(japic_jerryscript_std_encoding_smoke PRIVATE japic_jerryscript japic_std_encoding)
+            target_compile_features(japic_jerryscript_std_encoding_smoke PRIVATE c_std_99)
+        endif()
     endif()
 endif()
