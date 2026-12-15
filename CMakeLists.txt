@@ -41,9 +41,21 @@ set(JAPIC_STD_BASE "japic@std/" CACHE STRING
     "Base namespace used by bundled standard native libraries")
 option(JAPIC_BUNDLE_STD_FS
     "Bundle the standard filesystem native library" OFF)
+option(JAPIC_BUNDLE_STD_PATH
+    "Bundle the standard path native library" OFF)
+option(JAPIC_BUNDLE_STD_NET
+    "Bundle the standard network native library" OFF)
 if(JAPIC_BUNDLE_STD_FS AND NOT JAPIC_BUNDLE_STD)
     message(FATAL_ERROR
         "JAPIC_BUNDLE_STD_FS requires JAPIC_BUNDLE_STD=ON")
+endif()
+if(JAPIC_BUNDLE_STD_PATH AND NOT JAPIC_BUNDLE_STD)
+    message(FATAL_ERROR
+        "JAPIC_BUNDLE_STD_PATH requires JAPIC_BUNDLE_STD=ON")
+endif()
+if(JAPIC_BUNDLE_STD_NET AND NOT JAPIC_BUNDLE_STD)
+    message(FATAL_ERROR
+        "JAPIC_BUNDLE_STD_NET requires JAPIC_BUNDLE_STD=ON")
 endif()
 if(JAPIC_BUNDLE_STD)
     add_compile_definitions(JAPIC_BUNDLE_STD=1)

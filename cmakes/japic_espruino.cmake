@@ -187,5 +187,15 @@ if(JAPIC_ENABLE_ESPRUINO)
             "${_japic_espruino_generated_dir}")
         target_link_libraries(japic_espruino_smoke PRIVATE japic_espruino)
         target_compile_features(japic_espruino_smoke PRIVATE cxx_std_17)
+        if(JAPIC_BUNDLE_STD_NET AND TARGET japic_std_net)
+            add_executable(japic_espruino_std_net_smoke
+                "${JAPIC_SOURCE_DIR}/examples/espruino_std_net_smoke.cpp")
+            target_include_directories(japic_espruino_std_net_smoke PRIVATE
+                "${JAPIC_SOURCE_DIR}/include"
+                "${_japic_espruino_generated_dir}")
+            target_link_libraries(japic_espruino_std_net_smoke PRIVATE
+                japic_espruino japic_std_net)
+            target_compile_features(japic_espruino_std_net_smoke PRIVATE cxx_std_17)
+        endif()
     endif()
 endif()

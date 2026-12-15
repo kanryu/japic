@@ -9,7 +9,7 @@
 #  include <unistd.h>
 #endif
 
-const japic_plugin_t *japic_plugin_entry(void);
+const japic_plugin_t *japic_std_fs_plugin(void);
 
 static void remove_test_directory(const char *path)
 {
@@ -29,6 +29,7 @@ int main(int argc, char **argv)
     char root[512];
     char directory[512];
     char sync_directory[512];
+    char write_file[512];
     char source[1200];
     char *separator;
     int result = 0;
@@ -42,12 +43,13 @@ int main(int argc, char **argv)
     if (separator != NULL) *separator = '\0';
     snprintf(directory, sizeof(directory), "%s/japic_std_test_dir", root);
     snprintf(sync_directory, sizeof(sync_directory), "%s/japic_std_sync_dir", root);
+    snprintf(write_file, sizeof(write_file), "%s/japic_std_write.txt", root);
 
     japic_permissions_init(&permissions);
     if (!japic_permissions_allow_fs(&permissions, root) ||
         japic_quickjs_init_with_permissions(&instance, &permissions) != JAPIC_OK)
         return 2;
-    plugin = japic_plugin_entry();
+    plugin = japic_std_fs_plugin();
     if (plugin->initialize(&instance.env, &exports) != JAPIC_OK ||
         japic_quickjs_publish_global(&instance, "japicStdFs", exports) != JAPIC_OK)
         return 3;
@@ -67,7 +69,7 @@ int main(int argc, char **argv)
              "\"japic filesystem fixture\\n\") === undefined && "
              "japicStdFs.readTextFileSync(\"%s\") === "
              "\"japic filesystem fixture\\n\"",
-             argv[1], argv[1]);
+             write_file, write_file);
     success = success && japic_quickjs_eval_bool(&instance, source, &result) == JAPIC_OK && result;
     snprintf(source, sizeof(source),
              "japicStdFs.mkdirSync(\"%s\") === undefined && "
@@ -102,7 +104,7 @@ int main(int argc, char **argv)
              "globalThis.__writeDone = false; "
              "japicStdFs.writeTextFile(\"%s\", "
              "\"japic filesystem fixture\\n\").then(() => { __writeDone = true; }); true",
-             argv[1]);
+             write_file);
     success = success && japic_quickjs_eval_bool(&instance, source, &result) == JAPIC_OK && result;
     success = success && japic_quickjs_run_pending_jobs(&instance) == JAPIC_OK;
     success = success && japic_quickjs_eval_bool(
@@ -127,6 +129,7 @@ int main(int argc, char **argv)
     japic_quickjs_shutdown(&instance);
     remove_test_directory(directory);
     remove_test_directory(sync_directory);
+    (void)remove(write_file);
     puts(success ? "[PASS] QuickJS standard FS smoke"
                  : "[FAIL] QuickJS standard FS smoke");
     return success ? 0 : 4;

@@ -10,7 +10,7 @@
 #    include <unistd.h>
 #endif
 
-extern "C" const japic_plugin_t *japic_plugin_entry(void);
+extern "C" const japic_plugin_t *japic_std_fs_plugin(void);
 
 static bool eval_is_true(japic_libjs_t *instance, const char *source)
 {
@@ -66,7 +66,7 @@ int main(int argc, char **argv)
     if (japic_libjs_init_with_permissions(&instance, &permissions) != JAPIC_OK)
         return 3;
 
-    const japic_plugin_t *plugin = japic_plugin_entry();
+    const japic_plugin_t *plugin = japic_std_fs_plugin();
     japic_handle_t exports = JAPIC_INVALID_HANDLE;
     bool success = plugin != nullptr && plugin->initialize != nullptr &&
                    plugin->initialize(&instance.env, &exports) == JAPIC_OK &&
