@@ -90,6 +90,13 @@ rejected. The direct smoke coverage currently includes QuickJS, Duktape,
 JerryScript, and Hermes; LibJS and Espruino targets are also defined for
 environments where their engine builds are available.
 
+The standard Base64 bundle is enabled with `JAPIC_BUNDLE_STD_BASE64=ON` and
+provides `encode(text)` and `decode(text)`. `encode()` returns a Base64 string;
+`decode()` returns a `Uint8Array` and rejects malformed input. Direct smoke
+tests cover QuickJS, Duktape, JerryScript, and Hermes; LibJS and Espruino
+targets are also defined for environments where their engine builds are
+available.
+
 The asynchronous standard-FS entries require an engine Promise implementation
 and a way to service its pending jobs. QuickJS is currently the reference
 implementation. Duktape 2.7 does not expose a built-in Promise/job-queue API

@@ -1,6 +1,7 @@
 option(JAPIC_BUNDLE_STD_PATH "Bundle the standard path module" OFF)
 option(JAPIC_BUNDLE_STD_NET "Bundle the standard network module" OFF)
 option(JAPIC_BUNDLE_STD_ENV "Bundle the standard environment module" OFF)
+option(JAPIC_BUNDLE_STD_BASE64 "Bundle the standard base64 module" OFF)
 
 if(NOT JAPIC_BUNDLE_STD)
     return()
@@ -21,6 +22,9 @@ if(JAPIC_BUNDLE_STD_NET)
 endif()
 if(JAPIC_BUNDLE_STD_ENV)
     include("${JAPIC_CMAKE_DIR}/japic_std_env.cmake")
+endif()
+if(JAPIC_BUNDLE_STD_BASE64)
+    include("${JAPIC_CMAKE_DIR}/japic_std_base64.cmake")
 endif()
 
 if(JAPIC_STD_LIBRARIES)
