@@ -72,6 +72,17 @@ The bundle also exposes `stat()` and `statSync()` with `isFile`,
 `writeTextFile()` and `mkdir()` provide Promise-returning counterparts to the
 synchronous write and directory-creation APIs.
 
+The standard path bundle is enabled with `JAPIC_BUNDLE_STD_PATH=ON` and
+provides `join()`, `resolve()`, `normalize()`, `basename()`, `dirname()`,
+`extname()`, and `isAbsolute()`. These operations use lexical normalization
+and do not access the filesystem. The path bundle is currently covered by
+QuickJS, Hermes, Duktape, and JerryScript smoke tests.
+
+The standard network bundle is enabled with `JAPIC_BUNDLE_STD_NET=ON` and
+provides `checkHost(hostAndOptionalPort)`. It performs the same default-deny
+permission check as the network plugin without opening a socket; embedded NUL
+bytes are rejected before the host string reaches the permission layer.
+
 The asynchronous standard-FS entries require an engine Promise implementation
 and a way to service its pending jobs. QuickJS is currently the reference
 implementation. Duktape 2.7 does not expose a built-in Promise/job-queue API

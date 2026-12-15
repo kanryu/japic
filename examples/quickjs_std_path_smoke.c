@@ -19,16 +19,27 @@ int main(void)
         "japicStdPath.join('a', '.', 'b', '..', 'c') === 'a/c'", &result) == JAPIC_OK && result;
     printf("join: %s\n", success ? "PASS" : "FAIL");
     { int check = japic_quickjs_eval_bool(&instance,
+        "japicStdPath.join('', 'a', '', 'b') === 'a/b'", &result) == JAPIC_OK && result;
+      success = success && check; printf("join-empty-parts: %s\n", check ? "PASS" : "FAIL"); }
+    { int check = japic_quickjs_eval_bool(&instance,
         "japicStdPath.normalize('/a//b/../c') === '/a/c'", &result) == JAPIC_OK && result;
       success = success && check; printf("normalize: %s\n", check ? "PASS" : "FAIL"); }
     { int check = japic_quickjs_eval_bool(&instance,
+        "japicStdPath.normalize('') === '.' && "
+        "japicStdPath.normalize('a/../../b') === '../b'", &result) == JAPIC_OK && result;
+      success = success && check; printf("normalize-boundaries: %s\n", check ? "PASS" : "FAIL"); }
+    { int check = japic_quickjs_eval_bool(&instance,
         "japicStdPath.basename('/tmp/example.txt') === 'example.txt' && "
-        "japicStdPath.dirname('/tmp/example.txt') === '/tmp'", &result) == JAPIC_OK && result;
+        "japicStdPath.dirname('/tmp/example.txt') === '/tmp' && "
+        "japicStdPath.basename('/tmp/example.txt/') === 'example.txt' && "
+        "japicStdPath.dirname('/tmp/example.txt/') === '/tmp'", &result) == JAPIC_OK && result;
       success = success && check; printf("basename/dirname: %s\n", check ? "PASS" : "FAIL"); }
     { int check = japic_quickjs_eval_bool(&instance,
         "japicStdPath.extname('/tmp/example.txt') === '.txt' && "
+        "japicStdPath.extname('/tmp/.gitignore') === '' && "
+        "japicStdPath.extname('/tmp/README') === '' && "
         "japicStdPath.isAbsolute('/tmp/example.txt') === true", &result) == JAPIC_OK && result;
-      success = success && check; printf("extname/isAbsolute: %s\n", check ? "PASS" : "FAIL"); }
+      success = success && check; printf("extname-dotfiles/isAbsolute: %s\n", check ? "PASS" : "FAIL"); }
     { int check = japic_quickjs_eval_bool(&instance,
         "japicStdPath.resolve('japic-path-test').endsWith('/japic-path-test')", &result) == JAPIC_OK && result;
       success = success && check; printf("resolve: %s\n", check ? "PASS" : "FAIL"); }

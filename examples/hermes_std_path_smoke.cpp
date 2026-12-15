@@ -39,12 +39,21 @@ int main()
         success = success && eval_true(*runtime,
             "japicStdPath.join('a', '.', 'b', '..', 'c') === 'a/c'");
         success = success && eval_true(*runtime,
+            "japicStdPath.join('', 'a', '', 'b') === 'a/b'");
+        success = success && eval_true(*runtime,
             "japicStdPath.normalize('/a//b/../c') === '/a/c'");
         success = success && eval_true(*runtime,
+            "japicStdPath.normalize('') === '.' && "
+            "japicStdPath.normalize('a/../../b') === '../b'");
+        success = success && eval_true(*runtime,
             "japicStdPath.basename('/tmp/example.txt') === 'example.txt' && "
-            "japicStdPath.dirname('/tmp/example.txt') === '/tmp'");
+            "japicStdPath.dirname('/tmp/example.txt') === '/tmp' && "
+            "japicStdPath.basename('/tmp/example.txt/') === 'example.txt' && "
+            "japicStdPath.dirname('/tmp/example.txt/') === '/tmp'");
         success = success && eval_true(*runtime,
             "japicStdPath.extname('/tmp/example.txt') === '.txt' && "
+            "japicStdPath.extname('/tmp/.gitignore') === '' && "
+            "japicStdPath.extname('/tmp/README') === '' && "
             "japicStdPath.isAbsolute('/tmp/example.txt') === true");
         success = success && eval_true(*runtime,
             "japicStdPath.resolve('japic-path-test').endsWith('/japic-path-test')");

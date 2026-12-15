@@ -1,4 +1,5 @@
 option(JAPIC_BUNDLE_STD_PATH "Bundle the standard path module" OFF)
+option(JAPIC_BUNDLE_STD_NET "Bundle the standard network module" OFF)
 
 if(NOT JAPIC_BUNDLE_STD)
     return()
@@ -13,6 +14,9 @@ if(JAPIC_BUNDLE_STD_FS)
 endif()
 if(JAPIC_BUNDLE_STD_PATH)
     include("${JAPIC_CMAKE_DIR}/japic_std_path.cmake")
+endif()
+if(JAPIC_BUNDLE_STD_NET)
+    include("${JAPIC_CMAKE_DIR}/japic_std_net.cmake")
 endif()
 
 if(JAPIC_STD_LIBRARIES)
