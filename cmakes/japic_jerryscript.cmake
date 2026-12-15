@@ -111,5 +111,13 @@ if(JAPIC_ENABLE_JERRYSCRIPT)
             target_link_libraries(japic_jerryscript_std_path_smoke PRIVATE japic_jerryscript japic_std_path)
             target_compile_features(japic_jerryscript_std_path_smoke PRIVATE c_std_99)
         endif()
+        if(JAPIC_BUNDLE_STD_NET AND TARGET japic_std_net)
+            add_executable(japic_jerryscript_std_net_smoke
+                "${JAPIC_SOURCE_DIR}/examples/jerryscript_std_net_smoke.c")
+            target_include_directories(japic_jerryscript_std_net_smoke PRIVATE
+                "${JAPIC_SOURCE_DIR}/include" "${_japic_jerryscript_source_dir}/jerry-core/include")
+            target_link_libraries(japic_jerryscript_std_net_smoke PRIVATE japic_jerryscript japic_std_net)
+            target_compile_features(japic_jerryscript_std_net_smoke PRIVATE c_std_99)
+        endif()
     endif()
 endif()

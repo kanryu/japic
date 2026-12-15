@@ -149,5 +149,14 @@ if(JAPIC_ENABLE_HERMES)
                 japic_hermes japic_std_path)
             target_compile_features(japic_hermes_std_path_smoke PRIVATE cxx_std_17)
         endif()
+        if(JAPIC_BUNDLE_STD_NET AND TARGET japic_std_net)
+            add_executable(japic_hermes_std_net_smoke
+                "${JAPIC_SOURCE_DIR}/examples/hermes_std_net_smoke.cpp")
+            target_include_directories(japic_hermes_std_net_smoke PRIVATE
+                "${JAPIC_SOURCE_DIR}/include" "${JAPIC_SOURCE_DIR}/examples"
+                "${_japic_hermes_source_dir}/API" "${_japic_hermes_source_dir}/include")
+            target_link_libraries(japic_hermes_std_net_smoke PRIVATE japic_hermes japic_std_net)
+            target_compile_features(japic_hermes_std_net_smoke PRIVATE cxx_std_17)
+        endif()
     endif()
 endif()

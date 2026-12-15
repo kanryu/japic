@@ -373,6 +373,10 @@ if(BUILD_TESTING)
                 add_test(NAME japic.hermes_std_path_smoke
                          COMMAND japic_hermes_std_path_smoke)
             endif()
+            if(JAPIC_BUNDLE_STD_NET AND TARGET japic_hermes_std_net_smoke)
+                add_test(NAME japic.hermes_std_net_smoke
+                         COMMAND japic_hermes_std_net_smoke)
+            endif()
         endif()
         if(JAPIC_BACKEND STREQUAL "DIRECT" AND JAPIC_ENABLE_JERRYSCRIPT)
             add_test(NAME japic.jerryscript_smoke COMMAND japic_jerryscript_smoke
@@ -389,6 +393,10 @@ if(BUILD_TESTING)
             if(JAPIC_BUNDLE_STD_PATH AND TARGET japic_jerryscript_std_path_smoke)
                 add_test(NAME japic.jerryscript_std_path_smoke
                          COMMAND japic_jerryscript_std_path_smoke)
+            endif()
+            if(JAPIC_BUNDLE_STD_NET AND TARGET japic_jerryscript_std_net_smoke)
+                add_test(NAME japic.jerryscript_std_net_smoke
+                         COMMAND japic_jerryscript_std_net_smoke)
             endif()
         endif()
         if(JAPIC_BACKEND STREQUAL "DIRECT" AND JAPIC_ENABLE_DUKTAPE)
@@ -408,6 +416,10 @@ if(BUILD_TESTING)
                 add_test(NAME japic.duktape_std_path_smoke
                          COMMAND japic_duktape_std_path_smoke)
             endif()
+            if(JAPIC_BUNDLE_STD_NET AND TARGET japic_duktape_std_net_smoke)
+                add_test(NAME japic.duktape_std_net_smoke
+                         COMMAND japic_duktape_std_net_smoke)
+            endif()
         endif()
         if(JAPIC_BACKEND STREQUAL "DIRECT" AND JAPIC_ENABLE_ESPRUINO)
             add_test(NAME japic.espruino_smoke COMMAND japic_espruino_smoke)
@@ -421,6 +433,10 @@ if(BUILD_TESTING)
             if(JAPIC_BUNDLE_STD_PATH AND TARGET japic_libjs_std_path_smoke)
                 add_test(NAME japic.libjs_std_path_smoke
                          COMMAND japic_libjs_std_path_smoke)
+            endif()
+            if(JAPIC_BUNDLE_STD_NET AND TARGET japic_libjs_std_net_smoke)
+                add_test(NAME japic.libjs_std_net_smoke
+                         COMMAND japic_libjs_std_net_smoke)
             endif()
         endif()
     endif()

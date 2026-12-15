@@ -120,5 +120,14 @@ if(JAPIC_ENABLE_LIBJS)
                 japic_libjs japic_std_path)
             target_compile_features(japic_libjs_std_path_smoke PRIVATE cxx_std_20)
         endif()
+        if(JAPIC_BUNDLE_STD_NET AND TARGET japic_std_net)
+            add_executable(japic_libjs_std_net_smoke
+                "${JAPIC_SOURCE_DIR}/examples/libjs_std_net_smoke.cpp")
+            target_include_directories(japic_libjs_std_net_smoke PRIVATE
+                "${JAPIC_SOURCE_DIR}/include")
+            target_link_libraries(japic_libjs_std_net_smoke PRIVATE
+                japic_libjs japic_std_net)
+            target_compile_features(japic_libjs_std_net_smoke PRIVATE cxx_std_20)
+        endif()
     endif()
 endif()
