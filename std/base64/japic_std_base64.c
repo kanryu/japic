@@ -94,7 +94,9 @@ static japic_status_t base64_decode(japic_env_t *env, japic_handle_t this_value,
         if (a < 0 || b < 0 || c < 0 || d < 0 ||
             (!last && (data[i + 2u] == '=' || data[i + 3u] == '=')) ||
             (data[i + 2u] == '=' && data[i + 3u] != '=') ||
-            (!last && (data[i + 2u] == '=' || data[i + 3u] == '='))) {
+            (!last && (data[i + 2u] == '=' || data[i + 3u] == '=')) ||
+            (last && data[i + 2u] == '=' && (b & 15) != 0) ||
+            (last && data[i + 3u] == '=' && data[i + 2u] != '=' && (c & 3) != 0)) {
             free(decoded);
             return base64_error(env, "invalid base64 data");
         }

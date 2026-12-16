@@ -71,7 +71,7 @@ static japic_status_t js_number(japic_env_t *env, double value, japic_handle_t *
 static japic_status_t js_integer(japic_env_t *env, int64_t value, japic_handle_t *result)
 { return js_number(env, (double)value, result); }
 static japic_status_t js_bytes(japic_env_t *env, const uint8_t *data, size_t size, japic_handle_t *result)
-{ jerry_state_t *state = (jerry_state_t *)env->backend_data; jerry_value_t typed, buffer; jerry_size_t offset = 0, length = 0; if (!state || !result || (!data && size)) return JAPIC_ERR_INVALID_ARGUMENT; typed = jerry_typedarray(JERRY_TYPEDARRAY_UINT8, (jerry_length_t)size); if (jerry_value_is_exception(typed)) return JAPIC_ERR_ENGINE; buffer = jerry_typedarray_buffer(typed, &offset, &length); if (jerry_value_is_exception(buffer) || length != size || !jerry_arraybuffer_write(buffer, offset, data, (jerry_size_t)size)) { jerry_value_free(buffer); jerry_value_free(typed); return JAPIC_ERR_ENGINE; } jerry_value_free(buffer); return store_value(state, typed, result); }
+{ jerry_state_t *state = (jerry_state_t *)env->backend_data; jerry_value_t typed, buffer; jerry_size_t offset = 0, length = 0; if (!state || !result || (!data && size)) return JAPIC_ERR_INVALID_ARGUMENT; typed = jerry_typedarray(JERRY_TYPEDARRAY_UINT8, (jerry_length_t)size); if (jerry_value_is_exception(typed)) return JAPIC_ERR_ENGINE; buffer = jerry_typedarray_buffer(typed, &offset, &length); if (jerry_value_is_exception(buffer) || length != size || (size != 0u && !jerry_arraybuffer_write(buffer, offset, data, (jerry_size_t)size))) { jerry_value_free(buffer); jerry_value_free(typed); return JAPIC_ERR_ENGINE; } jerry_value_free(buffer); return store_value(state, typed, result); }
 static japic_status_t js_promise(japic_env_t *env, japic_handle_t *promise, japic_handle_t *resolve, japic_handle_t *reject)
 { jerry_state_t *state = (jerry_state_t *)env->backend_data; jerry_value_t object, value; if (!state || !promise || !resolve || !reject) return JAPIC_ERR_INVALID_ARGUMENT; object = jerry_eval((const jerry_char_t *)"(function(){var r,j;var p=new Promise(function(a,b){r=a;j=b;});return {p:p,r:r,j:j};})()", 88u, JERRY_PARSE_NO_OPTS); if (jerry_value_is_exception(object)) { jerry_value_free(object); return JAPIC_ERR_ENGINE; } value = jerry_object_get_sz(object, "p"); if (store_value(state, value, promise) != JAPIC_OK) { jerry_value_free(object); return JAPIC_ERR_OUT_OF_MEMORY; } value = jerry_object_get_sz(object, "r"); if (store_value(state, value, resolve) != JAPIC_OK) { jerry_value_free(object); return JAPIC_ERR_OUT_OF_MEMORY; } value = jerry_object_get_sz(object, "j"); if (store_value(state, value, reject) != JAPIC_OK) { jerry_value_free(object); return JAPIC_ERR_OUT_OF_MEMORY; } jerry_value_free(object); return JAPIC_OK; }
 static japic_status_t js_settle(japic_env_t *env, japic_handle_t resolver, japic_handle_t value)
@@ -89,7 +89,7 @@ static japic_status_t js_get(japic_env_t *env, japic_handle_t handle, japic_valu
         char *copy = (char *)realloc(state->scratch, byte_length == 0 ? 1u : byte_length);
         if (!copy) { jerry_value_free(buffer); return JAPIC_ERR_OUT_OF_MEMORY; }
         state->scratch = copy;
-        if (jerry_arraybuffer_read(buffer, offset, (uint8_t *)copy, byte_length) != byte_length) {
+        if (byte_length != 0u && jerry_arraybuffer_read(buffer, offset, (uint8_t *)copy, byte_length) != byte_length) {
             jerry_value_free(buffer); return JAPIC_ERR_ENGINE;
         }
         jerry_value_free(buffer);

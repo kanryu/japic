@@ -105,13 +105,16 @@ are available.
 
 The standard time bundle is enabled with `JAPIC_BUNDLE_STD_TIME=ON` and
 provides `now()` for Unix epoch milliseconds and `monotonicNow()` for a
-monotonic millisecond clock. QuickJS currently provides the reference smoke
-coverage.
+monotonic millisecond clock. Direct smoke targets are defined for QuickJS,
+Duktape, JerryScript, Hermes, LibJS, and Espruino when their engine builds are
+available.
 
 The standard encoding bundle is enabled with `JAPIC_BUNDLE_STD_ENCODING=ON`.
 It provides UTF-8 `encode(text)` and `decode(bytes)` operations using
 `Uint8Array`; malformed UTF-8 is rejected. QuickJS currently provides the
 reference smoke coverage.
+LibJS and Espruino targets are also defined where their engine builds are
+available.
 
 The asynchronous standard-FS entries require an engine Promise implementation
 and a way to service its pending jobs. QuickJS is currently the reference

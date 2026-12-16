@@ -18,6 +18,8 @@ int main(void)
         "typeof japicStdTime.now()==='number'&&japicStdTime.now()>0", &result) == JAPIC_OK && result;
     success = success && japic_quickjs_eval_bool(&instance,
         "typeof japicStdTime.monotonicNow()==='number'&&japicStdTime.monotonicNow()>=0", &result) == JAPIC_OK && result;
+    success = success && japic_quickjs_eval_bool(&instance,
+        "(function(){var a=japicStdTime.monotonicNow();var b=japicStdTime.monotonicNow();return b>=a;})()", &result) == JAPIC_OK && result;
     if (plugin->shutdown != NULL) (void)plugin->shutdown(&instance.env);
     japic_quickjs_shutdown(&instance);
     puts(success ? "[PASS] QuickJS standard time smoke" : "[FAIL] QuickJS standard time smoke");
