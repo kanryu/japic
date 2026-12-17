@@ -34,6 +34,7 @@ endif()
 
 option(JAPIC_BUILD_ENGINE_STUBS "Build placeholder engine adapters" ON)
 option(JAPIC_BUILD_EXAMPLES "Build example plugins" ON)
+option(JAPIC_BUILD_CLI "Build the japic command-line frontends" ON)
 
 option(JAPIC_BUNDLE_STD
     "Enable japic's bundled standard native libraries" OFF)

@@ -337,6 +337,48 @@ if(BUILD_TESTING)
         add_test(NAME japic.loader COMMAND japic_loader_test
                  "$<TARGET_FILE:japic_demo_shared>")
         if(JAPIC_BACKEND STREQUAL "DIRECT" AND JAPIC_ENABLE_QUICKJS)
+            if(JAPIC_BUILD_CLI AND TARGET japic_quickjs_cli)
+                add_test(NAME japic.quickjs_cli
+                         COMMAND japic_quickjs_cli --eval "1 + 1")
+                add_test(NAME japic.quickjs_cli_permissions
+                         COMMAND japic_quickjs_cli
+                                 --allow-fs "${JAPIC_SOURCE_DIR}"
+                                 --allow-net "example.com:443"
+                                 --eval "1 + 1")
+                if(JAPIC_BUNDLE_STD_FS)
+                    add_test(NAME japic.quickjs_cli_bundle_fs
+                             COMMAND japic_quickjs_cli --bundle std/fs
+                                     --eval "typeof japicStdFs === 'object'")
+                endif()
+                add_test(NAME japic.quickjs_cli_unknown_bundle
+                         COMMAND japic_quickjs_cli --bundle std/unknown
+                                 --eval "1 + 1")
+                set_tests_properties(japic.quickjs_cli_unknown_bundle
+                    PROPERTIES WILL_FAIL TRUE)
+                if(NOT JAPIC_BUNDLE_STD_PATH)
+                    add_test(NAME japic.quickjs_cli_disabled_bundle
+                             COMMAND japic_quickjs_cli --bundle std/path
+                                     --eval "1 + 1")
+                    set_tests_properties(japic.quickjs_cli_disabled_bundle
+                        PROPERTIES WILL_FAIL TRUE)
+                endif()
+                add_test(NAME japic.quickjs_cli_file
+                         COMMAND japic_quickjs_cli --file
+                                 "${JAPIC_SOURCE_DIR}/tests/japic_cli_fixture.js")
+                add_test(NAME japic.quickjs_cli_missing_file
+                         COMMAND japic_quickjs_cli --file
+                                 "${JAPIC_BINARY_DIR}/japic-cli-missing.js")
+                set_tests_properties(japic.quickjs_cli_missing_file
+                    PROPERTIES WILL_FAIL TRUE)
+                add_test(NAME japic.quickjs_cli_invalid_arguments
+                         COMMAND japic_quickjs_cli --unknown)
+                set_tests_properties(japic.quickjs_cli_invalid_arguments
+                    PROPERTIES WILL_FAIL TRUE)
+                add_test(NAME japic.quickjs_cli_eval_failure
+                         COMMAND japic_quickjs_cli --eval "(")
+                set_tests_properties(japic.quickjs_cli_eval_failure
+                    PROPERTIES WILL_FAIL TRUE)
+            endif()
             add_test(NAME japic.quickjs_smoke COMMAND japic_quickjs_smoke
                      "$<TARGET_FILE:japic_demo_shared>")
             add_test(NAME japic.quickjs_fs_smoke COMMAND japic_quickjs_fs_smoke
@@ -378,6 +420,15 @@ if(BUILD_TESTING)
             endif()
         endif()
         if(JAPIC_BACKEND STREQUAL "DIRECT" AND JAPIC_ENABLE_HERMES)
+            if(JAPIC_BUILD_CLI AND TARGET japic_hermes_cli)
+                add_test(NAME japic.hermes_cli
+                         COMMAND japic_hermes_cli --eval "1 + 1")
+                add_test(NAME japic.hermes_cli_bundle_unsupported
+                         COMMAND japic_hermes_cli --bundle std/fs
+                                 --eval "1 + 1")
+                set_tests_properties(japic.hermes_cli_bundle_unsupported
+                    PROPERTIES WILL_FAIL TRUE)
+            endif()
             add_test(NAME japic.hermes_smoke COMMAND japic_hermes_smoke
                      "$<TARGET_FILE:japic_demo_shared>")
             add_test(NAME japic.hermes_fs_smoke COMMAND japic_hermes_fs_smoke
@@ -414,6 +465,25 @@ if(BUILD_TESTING)
             endif()
         endif()
         if(JAPIC_BACKEND STREQUAL "DIRECT" AND JAPIC_ENABLE_JERRYSCRIPT)
+            if(JAPIC_BUILD_CLI AND TARGET japic_jerryscript_cli)
+                add_test(NAME japic.jerryscript_cli
+                         COMMAND japic_jerryscript_cli --eval "1 + 1")
+                add_test(NAME japic.jerryscript_cli_permissions
+                         COMMAND japic_jerryscript_cli
+                                 --allow-fs "${JAPIC_SOURCE_DIR}"
+                                 --allow-net "example.com:443"
+                                 --eval "1 + 1")
+                if(JAPIC_BUNDLE_STD_FS)
+                    add_test(NAME japic.jerryscript_cli_bundle_fs
+                             COMMAND japic_jerryscript_cli --bundle std/fs
+                                     --eval "typeof japicStdFs === 'object'")
+                endif()
+                add_test(NAME japic.jerryscript_cli_unknown_bundle
+                         COMMAND japic_jerryscript_cli --bundle std/unknown
+                                 --eval "1 + 1")
+                set_tests_properties(japic.jerryscript_cli_unknown_bundle
+                    PROPERTIES WILL_FAIL TRUE)
+            endif()
             add_test(NAME japic.jerryscript_smoke COMMAND japic_jerryscript_smoke
                      "$<TARGET_FILE:japic_demo_shared>")
             add_test(NAME japic.jerryscript_fs_smoke COMMAND japic_jerryscript_fs_smoke
@@ -450,6 +520,25 @@ if(BUILD_TESTING)
             endif()
         endif()
         if(JAPIC_BACKEND STREQUAL "DIRECT" AND JAPIC_ENABLE_DUKTAPE)
+            if(JAPIC_BUILD_CLI AND TARGET japic_duktape_cli)
+                add_test(NAME japic.duktape_cli
+                         COMMAND japic_duktape_cli --eval "1 + 1")
+                add_test(NAME japic.duktape_cli_permissions
+                         COMMAND japic_duktape_cli
+                                 --allow-fs "${JAPIC_SOURCE_DIR}"
+                                 --allow-net "example.com:443"
+                                 --eval "1 + 1")
+                if(JAPIC_BUNDLE_STD_FS)
+                    add_test(NAME japic.duktape_cli_bundle_fs
+                             COMMAND japic_duktape_cli --bundle std/fs
+                                     --eval "typeof japicStdFs === 'object'")
+                endif()
+                add_test(NAME japic.duktape_cli_unknown_bundle
+                         COMMAND japic_duktape_cli --bundle std/unknown
+                                 --eval "1 + 1")
+                set_tests_properties(japic.duktape_cli_unknown_bundle
+                    PROPERTIES WILL_FAIL TRUE)
+            endif()
             add_test(NAME japic.duktape_smoke COMMAND japic_duktape_smoke
                      "$<TARGET_FILE:japic_demo_shared>")
             add_test(NAME japic.duktape_gc_smoke COMMAND japic_duktape_smoke)
@@ -487,6 +576,20 @@ if(BUILD_TESTING)
             endif()
         endif()
         if(JAPIC_BACKEND STREQUAL "DIRECT" AND JAPIC_ENABLE_ESPRUINO)
+            if(JAPIC_BUILD_CLI AND TARGET japic_espruino_cli)
+                add_test(NAME japic.espruino_cli
+                         COMMAND japic_espruino_cli --eval "1 + 1")
+                add_test(NAME japic.espruino_cli_permissions
+                         COMMAND japic_espruino_cli
+                                 --allow-fs "${JAPIC_SOURCE_DIR}"
+                                 --allow-net "example.com:443"
+                                 --eval "1 + 1")
+                add_test(NAME japic.espruino_cli_bundle_unsupported
+                         COMMAND japic_espruino_cli --bundle std/fs
+                                 --eval "1 + 1")
+                set_tests_properties(japic.espruino_cli_bundle_unsupported
+                    PROPERTIES WILL_FAIL TRUE)
+            endif()
             add_test(NAME japic.espruino_smoke COMMAND japic_espruino_smoke)
             if(JAPIC_BUNDLE_STD_NET AND TARGET japic_espruino_std_net_smoke)
                 add_test(NAME japic.espruino_std_net_smoke
@@ -514,6 +617,20 @@ if(BUILD_TESTING)
             endif()
         endif()
         if(JAPIC_BACKEND STREQUAL "DIRECT" AND JAPIC_ENABLE_LIBJS)
+            if(JAPIC_BUILD_CLI AND TARGET japic_libjs_cli)
+                add_test(NAME japic.libjs_cli
+                         COMMAND japic_libjs_cli --eval "1 + 1")
+                add_test(NAME japic.libjs_cli_permissions
+                         COMMAND japic_libjs_cli
+                                 --allow-fs "${JAPIC_SOURCE_DIR}"
+                                 --allow-net "example.com:443"
+                                 --eval "1 + 1")
+                add_test(NAME japic.libjs_cli_unknown_bundle
+                         COMMAND japic_libjs_cli --bundle std/unknown
+                                 --eval "1 + 1")
+                set_tests_properties(japic.libjs_cli_unknown_bundle
+                    PROPERTIES WILL_FAIL TRUE)
+            endif()
             if(JAPIC_BUNDLE_STD_FS AND TARGET japic_libjs_std_fs_smoke)
                 add_test(NAME japic.libjs_std_fs_smoke
                          COMMAND japic_libjs_std_fs_smoke

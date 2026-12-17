@@ -83,11 +83,19 @@ japic_status_t japic_quickjs_init_with_permissions(
 japic_status_t japic_quickjs_eval_module(japic_quickjs_t *instance,
                                          const char *source)
 {
+    if (source == NULL) return JAPIC_ERR_INVALID_ARGUMENT;
+    return japic_quickjs_eval_module_n(instance, source, strlen(source));
+}
+
+japic_status_t japic_quickjs_eval_module_n(japic_quickjs_t *instance,
+                                           const char *source,
+                                           size_t source_size)
+{
     JSValue value;
     if (instance == NULL || instance->context == NULL || source == NULL) {
         return JAPIC_ERR_INVALID_ARGUMENT;
     }
-    value = JS_Eval((JSContext *)instance->context, source, strlen(source),
+    value = JS_Eval((JSContext *)instance->context, source, source_size,
                     "<japic-module>", JS_EVAL_TYPE_MODULE);
     if (JS_IsException(value)) {
         JS_FreeValue((JSContext *)instance->context, value);

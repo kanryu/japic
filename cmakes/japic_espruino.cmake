@@ -179,6 +179,17 @@ if(JAPIC_ENABLE_ESPRUINO)
         target_compile_features(japic_ipc_worker_espruino PRIVATE cxx_std_17)
     endif()
 
+    if(JAPIC_BACKEND STREQUAL "DIRECT" AND JAPIC_BUILD_CLI)
+        add_executable(japic_espruino_cli
+            "${JAPIC_SOURCE_DIR}/cli/japic_cli_common.c"
+            "${JAPIC_SOURCE_DIR}/examples/japic_espruino_cli.cpp")
+        target_include_directories(japic_espruino_cli PRIVATE
+            "${JAPIC_SOURCE_DIR}/include" "${JAPIC_SOURCE_DIR}/cli"
+            "${_japic_espruino_generated_dir}")
+        target_link_libraries(japic_espruino_cli PRIVATE japic_espruino)
+        target_compile_features(japic_espruino_cli PRIVATE c_std_99 cxx_std_17)
+    endif()
+
     if(JAPIC_BACKEND STREQUAL "DIRECT" AND JAPIC_BUILD_EXAMPLES)
         add_executable(japic_espruino_smoke
             "${JAPIC_SOURCE_DIR}/tests/test_espruino_init.cpp")

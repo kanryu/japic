@@ -116,6 +116,17 @@ reference smoke coverage.
 LibJS and Espruino targets are also defined where their engine builds are
 available.
 
+The command-line frontends are enabled by default with `JAPIC_BUILD_CLI=ON`.
+The QuickJS, Duktape, JerryScript, Hermes, LibJS, and Espruino frontends accept either `--eval SOURCE` or `--file PATH`, plus repeated `--allow-fs PATH` and `--allow-net HOST:PORT` permission options. QuickJS also accepts repeated `--bundle std/NAME` options for enabled standard modules, and
+return a non-zero exit code when initialization, file loading, or evaluation
+fails. Engine-specific frontends share the same argument parser and lifecycle
+contract while keeping runtime initialization in the corresponding adapter.
+QuickJS, Duktape, and JerryScript expose enabled standard modules through the
+same bundle hook; each unsupported bundle or engine is rejected explicitly.
+The QuickJS CLI is covered by direct-mode tests for inline evaluation, file
+evaluation, permission options, standard-module bundling, and missing-file
+failure.
+
 The asynchronous standard-FS entries require an engine Promise implementation
 and a way to service its pending jobs. QuickJS is currently the reference
 implementation. Duktape 2.7 does not expose a built-in Promise/job-queue API

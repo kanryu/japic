@@ -76,6 +76,42 @@ if(JAPIC_ENABLE_JERRYSCRIPT)
         target_compile_features(japic_ipc_worker_jerryscript PRIVATE c_std_99)
     endif()
 
+    if(JAPIC_BACKEND STREQUAL "DIRECT" AND JAPIC_BUILD_CLI)
+        add_executable(japic_jerryscript_cli
+            "${JAPIC_SOURCE_DIR}/cli/japic_cli_common.c"
+            "${JAPIC_SOURCE_DIR}/examples/japic_jerryscript_cli.c")
+        target_include_directories(japic_jerryscript_cli PRIVATE
+            "${JAPIC_SOURCE_DIR}/include" "${JAPIC_SOURCE_DIR}/cli"
+            "${_japic_jerryscript_source_dir}/jerry-core/include")
+        target_link_libraries(japic_jerryscript_cli PRIVATE japic_jerryscript
+            ${JAPIC_STD_LIBRARIES})
+        if(JAPIC_BUNDLE_STD_FS)
+            target_compile_definitions(japic_jerryscript_cli PRIVATE JAPIC_CLI_HAS_STD_FS)
+        endif()
+        if(JAPIC_BUNDLE_STD_PATH)
+            target_compile_definitions(japic_jerryscript_cli PRIVATE JAPIC_CLI_HAS_STD_PATH)
+        endif()
+        if(JAPIC_BUNDLE_STD_NET)
+            target_compile_definitions(japic_jerryscript_cli PRIVATE JAPIC_CLI_HAS_STD_NET)
+        endif()
+        if(JAPIC_BUNDLE_STD_ENV)
+            target_compile_definitions(japic_jerryscript_cli PRIVATE JAPIC_CLI_HAS_STD_ENV)
+        endif()
+        if(JAPIC_BUNDLE_STD_BASE64)
+            target_compile_definitions(japic_jerryscript_cli PRIVATE JAPIC_CLI_HAS_STD_BASE64)
+        endif()
+        if(JAPIC_BUNDLE_STD_PROCESS)
+            target_compile_definitions(japic_jerryscript_cli PRIVATE JAPIC_CLI_HAS_STD_PROCESS)
+        endif()
+        if(JAPIC_BUNDLE_STD_TIME)
+            target_compile_definitions(japic_jerryscript_cli PRIVATE JAPIC_CLI_HAS_STD_TIME)
+        endif()
+        if(JAPIC_BUNDLE_STD_ENCODING)
+            target_compile_definitions(japic_jerryscript_cli PRIVATE JAPIC_CLI_HAS_STD_ENCODING)
+        endif()
+        target_compile_features(japic_jerryscript_cli PRIVATE c_std_99)
+    endif()
+
     if(JAPIC_BACKEND STREQUAL "DIRECT" AND JAPIC_BUILD_EXAMPLES)
         add_executable(japic_jerryscript_smoke
             "${JAPIC_SOURCE_DIR}/examples/jerryscript_smoke.c")
