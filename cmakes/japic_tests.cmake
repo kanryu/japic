@@ -318,6 +318,16 @@ if(BUILD_TESTING)
     target_compile_features(japic_abi_test PRIVATE c_std_99)
     add_test(NAME japic.abi COMMAND japic_abi_test)
 
+    if(JAPIC_BUILD_CLI)
+        add_executable(japic_cli_test "${JAPIC_SOURCE_DIR}/tests/test_cli_common.c"
+                       "${JAPIC_SOURCE_DIR}/cli/japic_cli_common.c")
+        target_include_directories(japic_cli_test PRIVATE
+            "${JAPIC_SOURCE_DIR}/include" "${JAPIC_SOURCE_DIR}/cli")
+        target_link_libraries(japic_cli_test PRIVATE japic_direct)
+        target_compile_features(japic_cli_test PRIVATE c_std_99)
+        add_test(NAME japic.cli_common COMMAND japic_cli_test)
+    endif()
+
     add_executable(japic_permissions_test "${JAPIC_SOURCE_DIR}/tests/test_permissions.c")
     target_include_directories(japic_permissions_test PRIVATE "${JAPIC_SOURCE_DIR}/include")
     target_link_libraries(japic_permissions_test PRIVATE japic_direct)
@@ -506,10 +516,87 @@ if(BUILD_TESTING)
                          COMMAND japic_hermes_cli --plugin
                                  "$<TARGET_FILE:japic_demo_shared>"
                                  --eval "typeof japicPlugin === 'object' && typeof japicPlugins === 'object'")
+                if(TARGET japic_fs_shared)
+                    add_test(NAME japic.hermes_cli_multi_plugin
+                             COMMAND japic_hermes_cli
+                                     --plugin "$<TARGET_FILE:japic_demo_shared>"
+                                     --plugin "$<TARGET_FILE:japic_fs_shared>"
+                                     --eval "typeof japicPlugins['japic-demo'] === 'object' && typeof japicPlugins['japic-fs'] === 'object'")
+                endif()
                 if(JAPIC_BUNDLE_STD_FS)
                     add_test(NAME japic.hermes_cli_bundle_fs
                              COMMAND japic_hermes_cli --bundle std/fs
                                      --eval "typeof japicStdFs === 'object'")
+                endif()
+                if(JAPIC_BUNDLE_STD_PATH)
+                    add_test(NAME japic.hermes_cli_bundle_path
+                             COMMAND japic_hermes_cli --bundle std/path
+                                     --eval "typeof japicStdPath === 'object'")
+                endif()
+                if(JAPIC_BUNDLE_STD_NET)
+                    add_test(NAME japic.hermes_cli_bundle_net
+                             COMMAND japic_hermes_cli --bundle std/net
+                                     --eval "typeof japicStdNet === 'object'")
+                endif()
+                if(JAPIC_BUNDLE_STD_ENV)
+                    add_test(NAME japic.hermes_cli_bundle_env
+                             COMMAND japic_hermes_cli --bundle std/env
+                                     --eval "typeof japicStdEnv === 'object'")
+                endif()
+                if(JAPIC_BUNDLE_STD_BASE64)
+                    add_test(NAME japic.hermes_cli_bundle_base64
+                             COMMAND japic_hermes_cli --bundle std/base64
+                                     --eval "typeof japicStdBase64 === 'object'")
+                endif()
+                if(JAPIC_BUNDLE_STD_PROCESS)
+                    add_test(NAME japic.hermes_cli_bundle_process
+                             COMMAND japic_hermes_cli --bundle std/process
+                                     --eval "typeof japicStdProcess === 'object'")
+                endif()
+                if(JAPIC_BUNDLE_STD_TIME)
+                    add_test(NAME japic.hermes_cli_bundle_time
+                             COMMAND japic_hermes_cli --bundle std/time
+                                     --eval "typeof japicStdTime === 'object'")
+                endif()
+                if(JAPIC_BUNDLE_STD_ENCODING)
+                    add_test(NAME japic.hermes_cli_bundle_encoding
+                             COMMAND japic_hermes_cli --bundle std/encoding
+                                     --eval "typeof japicStdEncoding === 'object'")
+                endif()
+                add_test(NAME japic.hermes_cli_unknown_bundle
+                         COMMAND japic_hermes_cli --bundle std/unknown
+                                 --eval "1 + 1")
+                set_tests_properties(japic.hermes_cli_unknown_bundle
+                    PROPERTIES WILL_FAIL TRUE)
+                add_test(NAME japic.hermes_cli_missing_plugin
+                         COMMAND japic_hermes_cli --plugin
+                                 "${CMAKE_CURRENT_BINARY_DIR}/missing-hermes-plugin.dll"
+                                 --eval "1 + 1")
+                set_tests_properties(japic.hermes_cli_missing_plugin
+                    PROPERTIES WILL_FAIL TRUE)
+                if(TARGET japic_demo_shared)
+                    add_test(NAME japic.hermes_cli_plugin_limit
+                             COMMAND japic_hermes_cli
+                                     --plugin "$<TARGET_FILE:japic_demo_shared>"
+                                     --plugin "$<TARGET_FILE:japic_demo_shared>"
+                                     --plugin "$<TARGET_FILE:japic_demo_shared>"
+                                     --plugin "$<TARGET_FILE:japic_demo_shared>"
+                                     --plugin "$<TARGET_FILE:japic_demo_shared>"
+                                     --plugin "$<TARGET_FILE:japic_demo_shared>"
+                                     --plugin "$<TARGET_FILE:japic_demo_shared>"
+                                     --plugin "$<TARGET_FILE:japic_demo_shared>"
+                                     --plugin "$<TARGET_FILE:japic_demo_shared>"
+                                     --plugin "$<TARGET_FILE:japic_demo_shared>"
+                                     --plugin "$<TARGET_FILE:japic_demo_shared>"
+                                     --plugin "$<TARGET_FILE:japic_demo_shared>"
+                                     --plugin "$<TARGET_FILE:japic_demo_shared>"
+                                     --plugin "$<TARGET_FILE:japic_demo_shared>"
+                                     --plugin "$<TARGET_FILE:japic_demo_shared>"
+                                     --plugin "$<TARGET_FILE:japic_demo_shared>"
+                                     --plugin "$<TARGET_FILE:japic_demo_shared>"
+                                     --eval "1 + 1")
+                    set_tests_properties(japic.hermes_cli_plugin_limit
+                        PROPERTIES WILL_FAIL TRUE)
                 endif()
             endif()
             add_test(NAME japic.hermes_smoke COMMAND japic_hermes_smoke
@@ -772,15 +859,92 @@ if(BUILD_TESTING)
                              COMMAND japic_espruino_cli --bundle std/net
                                      --eval "typeof japicStdNet === 'object'")
                 endif()
+                if(JAPIC_BUNDLE_STD_FS)
+                    add_test(NAME japic.espruino_cli_bundle_fs
+                             COMMAND japic_espruino_cli --bundle std/fs
+                                     --eval "typeof japicStdFs === 'object'")
+                endif()
+                if(JAPIC_BUNDLE_STD_PATH)
+                    add_test(NAME japic.espruino_cli_bundle_path
+                             COMMAND japic_espruino_cli --bundle std/path
+                                     --eval "typeof japicStdPath === 'object'")
+                endif()
                 if(JAPIC_BUNDLE_STD_ENV)
                     add_test(NAME japic.espruino_cli_bundle_env
                              COMMAND japic_espruino_cli --bundle std/env
                                      --eval "typeof japicStdEnv === 'object'")
                 endif()
+                if(JAPIC_BUNDLE_STD_BASE64)
+                    add_test(NAME japic.espruino_cli_bundle_base64
+                             COMMAND japic_espruino_cli --bundle std/base64
+                                     --eval "typeof japicStdBase64 === 'object'")
+                endif()
+                if(JAPIC_BUNDLE_STD_PROCESS)
+                    add_test(NAME japic.espruino_cli_bundle_process
+                             COMMAND japic_espruino_cli --bundle std/process
+                                     --eval "typeof japicStdProcess === 'object'")
+                endif()
+                if(JAPIC_BUNDLE_STD_TIME)
+                    add_test(NAME japic.espruino_cli_bundle_time
+                             COMMAND japic_espruino_cli --bundle std/time
+                                     --eval "typeof japicStdTime === 'object'")
+                endif()
+                if(JAPIC_BUNDLE_STD_ENCODING)
+                    add_test(NAME japic.espruino_cli_bundle_encoding
+                             COMMAND japic_espruino_cli --bundle std/encoding
+                                     --eval "typeof japicStdEncoding === 'object'")
+                endif()
                 add_test(NAME japic.espruino_cli_plugin
                          COMMAND japic_espruino_cli --plugin
                                  "$<TARGET_FILE:japic_demo_shared>"
                                  --eval "typeof japicPlugin === 'object' && typeof japicPlugins === 'object'")
+                if(TARGET japic_fs_shared)
+                    add_test(NAME japic.espruino_cli_multi_plugin
+                             COMMAND japic_espruino_cli
+                                     --plugin "$<TARGET_FILE:japic_demo_shared>"
+                                     --plugin "$<TARGET_FILE:japic_fs_shared>"
+                                     --eval "typeof japicPlugins['japic-demo'] === 'object' && typeof japicPlugins['japic-fs'] === 'object'")
+                endif()
+                add_test(NAME japic.espruino_cli_unknown_bundle
+                         COMMAND japic_espruino_cli --bundle std/unknown
+                                 --eval "1 + 1")
+                set_tests_properties(japic.espruino_cli_unknown_bundle
+                    PROPERTIES WILL_FAIL TRUE)
+                if(NOT JAPIC_BUNDLE_STD_PATH)
+                    add_test(NAME japic.espruino_cli_disabled_bundle
+                             COMMAND japic_espruino_cli --bundle std/path
+                                     --eval "1 + 1")
+                    set_tests_properties(japic.espruino_cli_disabled_bundle
+                        PROPERTIES WILL_FAIL TRUE)
+                endif()
+                add_test(NAME japic.espruino_cli_missing_plugin
+                         COMMAND japic_espruino_cli --plugin
+                                 "${CMAKE_CURRENT_BINARY_DIR}/missing-espruino-plugin.dll"
+                                 --eval "1 + 1")
+                set_tests_properties(japic.espruino_cli_missing_plugin
+                    PROPERTIES WILL_FAIL TRUE)
+                add_test(NAME japic.espruino_cli_plugin_limit
+                         COMMAND japic_espruino_cli
+                                 --plugin "$<TARGET_FILE:japic_demo_shared>"
+                                 --plugin "$<TARGET_FILE:japic_demo_shared>"
+                                 --plugin "$<TARGET_FILE:japic_demo_shared>"
+                                 --plugin "$<TARGET_FILE:japic_demo_shared>"
+                                 --plugin "$<TARGET_FILE:japic_demo_shared>"
+                                 --plugin "$<TARGET_FILE:japic_demo_shared>"
+                                 --plugin "$<TARGET_FILE:japic_demo_shared>"
+                                 --plugin "$<TARGET_FILE:japic_demo_shared>"
+                                 --plugin "$<TARGET_FILE:japic_demo_shared>"
+                                 --plugin "$<TARGET_FILE:japic_demo_shared>"
+                                 --plugin "$<TARGET_FILE:japic_demo_shared>"
+                                 --plugin "$<TARGET_FILE:japic_demo_shared>"
+                                 --plugin "$<TARGET_FILE:japic_demo_shared>"
+                                 --plugin "$<TARGET_FILE:japic_demo_shared>"
+                                 --plugin "$<TARGET_FILE:japic_demo_shared>"
+                                 --plugin "$<TARGET_FILE:japic_demo_shared>"
+                                 --plugin "$<TARGET_FILE:japic_demo_shared>"
+                                 --eval "1 + 1")
+                set_tests_properties(japic.espruino_cli_plugin_limit
+                    PROPERTIES WILL_FAIL TRUE)
             endif()
             add_test(NAME japic.espruino_smoke COMMAND japic_espruino_smoke)
             if(JAPIC_BUNDLE_STD_NET AND TARGET japic_espruino_std_net_smoke)
@@ -816,11 +980,95 @@ if(BUILD_TESTING)
                          COMMAND japic_libjs_cli --plugin
                                  "$<TARGET_FILE:japic_demo_shared>"
                                  --eval "typeof japicPlugin === 'object' && typeof japicPlugins === 'object'")
+                if(TARGET japic_fs_shared)
+                    add_test(NAME japic.libjs_cli_multi_plugin
+                             COMMAND japic_libjs_cli
+                                     --plugin "$<TARGET_FILE:japic_demo_shared>"
+                                     --plugin "$<TARGET_FILE:japic_fs_shared>"
+                                     --eval "typeof japicPlugins['japic-demo'] === 'object' && typeof japicPlugins['japic-fs'] === 'object' && typeof japicPlugin === 'object'")
+                endif()
                 add_test(NAME japic.libjs_cli_permissions
                          COMMAND japic_libjs_cli
                                  --allow-fs "${JAPIC_SOURCE_DIR}"
                                  --allow-net "example.com:443"
                                  --eval "1 + 1")
+                if(JAPIC_BUNDLE_STD_FS)
+                    add_test(NAME japic.libjs_cli_bundle_fs
+                             COMMAND japic_libjs_cli --bundle std/fs
+                                     --eval "typeof japicStdFs === 'object'")
+                endif()
+                if(JAPIC_BUNDLE_STD_PATH)
+                    add_test(NAME japic.libjs_cli_bundle_path
+                             COMMAND japic_libjs_cli --bundle std/path
+                                     --eval "typeof japicStdPath === 'object'")
+                endif()
+                if(JAPIC_BUNDLE_STD_NET)
+                    add_test(NAME japic.libjs_cli_bundle_net
+                             COMMAND japic_libjs_cli --bundle std/net
+                                     --eval "typeof japicStdNet === 'object'")
+                endif()
+                if(JAPIC_BUNDLE_STD_ENV)
+                    add_test(NAME japic.libjs_cli_bundle_env
+                             COMMAND japic_libjs_cli --bundle std/env
+                                     --eval "typeof japicStdEnv === 'object'")
+                endif()
+                if(JAPIC_BUNDLE_STD_BASE64)
+                    add_test(NAME japic.libjs_cli_bundle_base64
+                             COMMAND japic_libjs_cli --bundle std/base64
+                                     --eval "typeof japicStdBase64 === 'object'")
+                endif()
+                if(JAPIC_BUNDLE_STD_PROCESS)
+                    add_test(NAME japic.libjs_cli_bundle_process
+                             COMMAND japic_libjs_cli --bundle std/process
+                                     --eval "typeof japicStdProcess === 'object'")
+                endif()
+                if(JAPIC_BUNDLE_STD_TIME)
+                    add_test(NAME japic.libjs_cli_bundle_time
+                             COMMAND japic_libjs_cli --bundle std/time
+                                     --eval "typeof japicStdTime === 'object'")
+                endif()
+                if(JAPIC_BUNDLE_STD_ENCODING)
+                    add_test(NAME japic.libjs_cli_bundle_encoding
+                             COMMAND japic_libjs_cli --bundle std/encoding
+                                     --eval "typeof japicStdEncoding === 'object'")
+                endif()
+                add_test(NAME japic.libjs_cli_missing_plugin
+                         COMMAND japic_libjs_cli --plugin
+                                 "${JAPIC_BINARY_DIR}/missing-libjs-plugin.dll"
+                                 --eval "1 + 1")
+                set_tests_properties(japic.libjs_cli_missing_plugin
+                    PROPERTIES WILL_FAIL TRUE)
+                if(TARGET japic_demo_shared)
+                    add_test(NAME japic.libjs_cli_plugin_limit
+                             COMMAND japic_libjs_cli
+                                     --plugin "$<TARGET_FILE:japic_demo_shared>"
+                                     --plugin "$<TARGET_FILE:japic_demo_shared>"
+                                     --plugin "$<TARGET_FILE:japic_demo_shared>"
+                                     --plugin "$<TARGET_FILE:japic_demo_shared>"
+                                     --plugin "$<TARGET_FILE:japic_demo_shared>"
+                                     --plugin "$<TARGET_FILE:japic_demo_shared>"
+                                     --plugin "$<TARGET_FILE:japic_demo_shared>"
+                                     --plugin "$<TARGET_FILE:japic_demo_shared>"
+                                     --plugin "$<TARGET_FILE:japic_demo_shared>"
+                                     --plugin "$<TARGET_FILE:japic_demo_shared>"
+                                     --plugin "$<TARGET_FILE:japic_demo_shared>"
+                                     --plugin "$<TARGET_FILE:japic_demo_shared>"
+                                     --plugin "$<TARGET_FILE:japic_demo_shared>"
+                                     --plugin "$<TARGET_FILE:japic_demo_shared>"
+                                     --plugin "$<TARGET_FILE:japic_demo_shared>"
+                                     --plugin "$<TARGET_FILE:japic_demo_shared>"
+                                     --plugin "$<TARGET_FILE:japic_demo_shared>"
+                                     --eval "1 + 1")
+                    set_tests_properties(japic.libjs_cli_plugin_limit
+                        PROPERTIES WILL_FAIL TRUE)
+                endif()
+                if(NOT JAPIC_BUNDLE_STD_PATH)
+                    add_test(NAME japic.libjs_cli_disabled_bundle
+                             COMMAND japic_libjs_cli --bundle std/path
+                                     --eval "1 + 1")
+                    set_tests_properties(japic.libjs_cli_disabled_bundle
+                        PROPERTIES WILL_FAIL TRUE)
+                endif()
                 add_test(NAME japic.libjs_cli_unknown_bundle
                          COMMAND japic_libjs_cli --bundle std/unknown
                                  --eval "1 + 1")

@@ -65,8 +65,18 @@ static void test_plugin_validation(void)
     plugin.initialize = test_plugin_initialize;
     assert(japic_plugin_validate(&plugin) == JAPIC_OK);
 
+    plugin.struct_size = (uint32_t)offsetof(japic_plugin_t, initialize);
+    assert(japic_plugin_validate(&plugin) == JAPIC_ERR_INVALID_ARGUMENT);
+    plugin.struct_size = (uint32_t)sizeof(plugin);
     plugin.initialize = NULL;
     assert(japic_plugin_validate(&plugin) == JAPIC_ERR_INVALID_ARGUMENT);
+
+    plugin.initialize = test_plugin_initialize;
+    plugin.shutdown = NULL;
+    {
+        japic_env_t env = {0};
+        assert(japic_plugin_shutdown(&plugin, &env) == JAPIC_OK);
+    }
 }
 
 static japic_status_t mock_begin_scope(japic_env_t *env,
@@ -193,6 +203,22 @@ static japic_status_t mock_throw_error(japic_env_t *env, const uint8_t *message,
     return JAPIC_OK;
 }
 
+static void test_old_vtable_is_forward_compatible(void)
+{
+    japic_env_t env;
+    japic_vtable_t api = {0};
+    japic_handle_t result = 99;
+
+    api.abi_version = JAPIC_ABI_VERSION;
+    api.struct_size = (uint32_t)offsetof(japic_vtable_t, create_boolean);
+    api.create_boolean = mock_create_boolean;
+
+    assert(japic_direct_init(&env, &api) == JAPIC_OK);
+    assert(japic_create_boolean(&env, 1, &result) == JAPIC_ERR_UNSUPPORTED);
+    assert(result == JAPIC_INVALID_HANDLE);
+    japic_direct_shutdown(&env);
+}
+
 static void test_value_dispatch(void)
 {
     japic_env_t env;
@@ -308,6 +334,7 @@ int main(void)
     test_permissions_are_bound_to_environment();
     test_plugin_validation();
     test_scope_dispatch();
+    test_old_vtable_is_forward_compatible();
     test_value_dispatch();
     test_advanced_dispatch();
     return 0;

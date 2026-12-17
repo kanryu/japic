@@ -137,10 +137,9 @@ available.
 
 The standard encoding bundle is enabled with `JAPIC_BUNDLE_STD_ENCODING=ON`.
 It provides UTF-8 `encode(text)` and `decode(bytes)` operations using
-`Uint8Array`; malformed UTF-8 is rejected. QuickJS currently provides the
-reference smoke coverage.
-LibJS and Espruino targets are also defined where their engine builds are
-available.
+`Uint8Array`; malformed UTF-8 is rejected. Direct smoke tests cover QuickJS,
+Duktape, JerryScript, and Hermes. LibJS and Espruino targets are also defined
+where their engine builds are available.
 
 ## Command-Line Interface
 
@@ -345,6 +344,22 @@ cmake -S . -B build-quickjs \
   -DJAPIC_BACKEND=DIRECT \
   -DJAPIC_ENABLE_QUICKJS=ON \
   -DJAPIC_FETCH_QUICKJS=ON
+```
+
+Configuration errors are reported during the CMake configure step rather than
+being silently ignored. In particular, each `JAPIC_BUNDLE_STD_*` switch
+requires `JAPIC_BUNDLE_STD=ON`, and `JAPIC_IPC_ENABLE_TCP=ON` requires
+`JAPIC_BACKEND=IPC_SANDBOX`. For example, these intentionally invalid
+configurations fail immediately:
+
+```sh
+cmake -S . -B build-invalid-std \
+  -DJAPIC_BUNDLE_STD=OFF \
+  -DJAPIC_BUNDLE_STD_FS=ON
+
+cmake -S . -B build-invalid-tcp \
+  -DJAPIC_BACKEND=DIRECT \
+  -DJAPIC_IPC_ENABLE_TCP=ON
 ```
 
 `IPC_SANDBOX` and its optional TCP transport build the standalone IPC framing
