@@ -15,6 +15,7 @@ In the embedded JavaScript ecosystem, every engine exposes a fundamentally diffe
 1. **Portable Native Plugins & App Scripting:** Expose host application features to JavaScript—or ship standalone shared plugins—using only `include/japic.h`. Engine-specific adapters bridge each runtime's native API to a single stable C VTable.
 2. **Swap Engines by Changing CMake Options:** Drop `japic` into your CMake project and turn on an engine option (such as `-DJAPIC_ENABLE_QUICKJS=ON -DJAPIC_FETCH_QUICKJS=ON`). `japic` fetches and builds the JavaScript engine together with the framework so your application can link it directly. Migrating to another engine later is a matter of switching CMake options rather than rewriting your binding layer.
 3. **Security-First by Default:** Unlike host APIs that assume fully trusted local execution, `japic` embeds a **default-deny permission context** (`japic_permissions_t`) directly into the runtime environment so host-provided OS plugins can enforce filesystem and network boundaries consistently across engines.
+4. **One CLI Across Engines:** The common CLI contract lets you choose the JavaScript engine that best fits the deployment—server, desktop, sandboxed worker, or embedded device—while retaining the same evaluation, permission, bundling, and lifecycle concepts.
 
 ---
 
@@ -143,21 +144,60 @@ available.
 
 ## Command-Line Interface
 
-The command-line frontends are enabled by default with `JAPIC_BUILD_CLI=ON`.
-The QuickJS, Duktape, JerryScript, Hermes, LibJS, and Espruino frontends accept either `--eval SOURCE` or `--file PATH`, plus repeated `--allow-fs PATH` and `--allow-net HOST:PORT` permission options. QuickJS also accepts repeated `--bundle std/NAME` options for enabled standard modules, and
-return a non-zero exit code when initialization, file loading, or evaluation
-fails. Engine-specific frontends share the same argument parser and lifecycle
-contract while keeping runtime initialization in the corresponding adapter.
-QuickJS, Duktape, and JerryScript expose enabled standard modules through the
-same bundle hook; each unsupported bundle or engine is rejected explicitly.
-QuickJS, Duktape, and JerryScript also support `--plugin PATH` with the same
-native-plugin lifecycle and `japicPlugin` export convention.
-The QuickJS frontend also accepts repeated `--plugin PATH` options, loading
-native plugins and exposing their exports as `japicPlugin`; loaded plugins are
-shut down and unloaded in reverse order during CLI teardown.
-The QuickJS CLI is covered by direct-mode tests for inline evaluation, file
-evaluation, permission options, standard-module bundling, and missing-file
-failure.
+`japic` provides a common command-line experience across its seven supported
+JavaScript engines. You can choose the engine that best fits the application
+without changing the basic invocation model or the permission vocabulary.
+CLI frontends are enabled by default with `JAPIC_BUILD_CLI=ON` and accept
+either inline source or a script file:
+
+```sh
+japic_<engine>_cli --eval "1 + 1"
+japic_<engine>_cli --file app.js
+```
+
+Native capabilities are selected at startup. For example:
+
+```sh
+japic_quickjs_cli \
+  --allow-fs ./data \
+  --allow-net example.com:443 \
+  --bundle std/fs \
+  --plugin ./build/libmy_plugin.so \
+  --file app.js
+```
+
+Startup options take precedence over requests made by the script. In
+particular, a script cannot use a standard module or native plugin to widen
+the filesystem or network permissions selected by the CLI. Permissions are
+default-deny, and `--allow-fs` / `--allow-net` add only the explicitly named
+rules.
+
+`--bundle std/NAME` enables a compiled standard module before script
+evaluation. `--plugin PATH` loads a native plugin before the script starts;
+the plugin exports are made available through the engine's CLI convention and
+are shut down and unloaded during teardown. Both options may be repeated.
+An engine or module that does not implement the requested hook fails
+explicitly instead of being silently ignored.
+
+The current hook coverage is:
+
+| Engine | `--bundle` | `--plugin` |
+| --- | --- | --- |
+| QuickJS | Supported | Supported |
+| Duktape | Supported | Supported |
+| JerryScript | Supported | Supported |
+| LibJS | Supported when the Lagom build is available | Supported when the Lagom build is available |
+| Hermes | Explicitly rejected until a host publication hook is added | Explicitly rejected |
+| Espruino | Explicitly rejected until a global publication hook is added | Explicitly rejected |
+| Moddable XS | CLI frontend planned | CLI frontend planned |
+
+All frontends share the same option parser, validation, exit-code policy, and
+lifecycle contract. Engine-specific adapters are responsible only for runtime
+initialization, evaluation, publication, and cleanup. The current direct-mode
+CTest coverage exercises inline evaluation, file evaluation, permission
+options, standard-module bundling, plugin loading, and invalid-input failure
+paths; additional engine frontends use the same contract as their builds
+become available.
 
 The asynchronous standard-FS entries require an engine Promise implementation
 and a way to service its pending jobs. QuickJS is currently the reference
