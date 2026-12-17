@@ -1,13 +1,21 @@
 #include "japic_cli_common.h"
 #include "japic_libjs.h"
+#include "japic_loader.h"
 #include "japic_std_modules.h"
 
 #include <cstdlib>
 #include <cstring>
 
+struct libjs_cli_state_t {
+    japic_libjs_t engine{};
+    japic_plugin_handle_t plugins[16]{};
+    size_t plugin_count = 0;
+};
+
 static japic_status_t bundle_engine(void *state, const char *name)
 {
-    japic_libjs_t *instance = static_cast<japic_libjs_t *>(state);
+    libjs_cli_state_t *cli = static_cast<libjs_cli_state_t *>(state);
+    japic_libjs_t *instance = &cli->engine;
     const japic_plugin_t *plugin = nullptr;
     const char *global = nullptr;
     japic_handle_t exports = JAPIC_INVALID_HANDLE;
@@ -45,39 +53,77 @@ static japic_status_t bundle_engine(void *state, const char *name)
     return japic_libjs_publish_global(instance, global, exports);
 }
 
+static japic_status_t plugin_engine(void *state, const char *path)
+{
+    libjs_cli_state_t *cli = static_cast<libjs_cli_state_t *>(state);
+    japic_plugin_handle_t *loaded;
+    const japic_plugin_t *plugin;
+    japic_handle_t exports = JAPIC_INVALID_HANDLE;
+    if (cli->plugin_count >= sizeof(cli->plugins) / sizeof(cli->plugins[0]))
+        return JAPIC_ERR_OUT_OF_MEMORY;
+    loaded = &cli->plugins[cli->plugin_count];
+    std::memset(loaded, 0, sizeof(*loaded));
+    if (japic_plugin_load(path, loaded) != JAPIC_OK)
+        return JAPIC_ERR_ENGINE;
+    plugin = japic_plugin_loaded(loaded);
+    if (plugin == nullptr || plugin->initialize == nullptr ||
+        plugin->initialize(&cli->engine.env, &exports) != JAPIC_OK) {
+        japic_plugin_unload(loaded);
+        std::memset(loaded, 0, sizeof(*loaded));
+        return JAPIC_ERR_ENGINE;
+    }
+    if (japic_libjs_publish_global(&cli->engine, "japicPlugin", exports) != JAPIC_OK) {
+        if (plugin->shutdown != nullptr)
+            (void)japic_plugin_shutdown(plugin, &cli->engine.env);
+        japic_plugin_unload(loaded);
+        std::memset(loaded, 0, sizeof(*loaded));
+        return JAPIC_ERR_ENGINE;
+    }
+    ++cli->plugin_count;
+    return JAPIC_OK;
+}
+
 static japic_status_t eval_source(void *state, const char *source, size_t size)
 {
+    libjs_cli_state_t *cli = static_cast<libjs_cli_state_t *>(state);
     uint8_t *result = nullptr;
     size_t result_size = 0;
     japic_status_t status = japic_libjs_eval(
-        static_cast<japic_libjs_t *>(state), JAPIC_INVALID_HANDLE,
-        source, size, &result, &result_size);
+        &cli->engine, JAPIC_INVALID_HANDLE, source, size,
+        &result, &result_size);
     std::free(result);
     return status;
 }
 
 static void shutdown_engine(void *state)
 {
-    japic_libjs_shutdown(static_cast<japic_libjs_t *>(state));
+    libjs_cli_state_t *cli = static_cast<libjs_cli_state_t *>(state);
+    for (size_t i = cli->plugin_count; i > 0u; --i) {
+        japic_plugin_handle_t *loaded = &cli->plugins[i - 1u];
+        if (loaded->plugin != nullptr && loaded->plugin->shutdown != nullptr)
+            (void)japic_plugin_shutdown(loaded->plugin, &cli->engine.env);
+        japic_plugin_unload(loaded);
+    }
+    japic_libjs_shutdown(&cli->engine);
 }
 
 static japic_status_t configure_engine(
     void *state, const japic_permissions_t *permissions)
 {
-    static_cast<japic_libjs_t *>(state)->env.permissions = permissions;
+    static_cast<libjs_cli_state_t *>(state)->engine.env.permissions = permissions;
     return JAPIC_OK;
 }
 
 int main(int argc, char **argv)
 {
-    japic_libjs_t instance{};
+    libjs_cli_state_t cli;
     japic_cli_engine_t engine;
-    if (japic_libjs_init(&instance) != JAPIC_OK) return 1;
-    engine.state = &instance;
+    if (japic_libjs_init(&cli.engine) != JAPIC_OK) return 1;
+    engine.state = &cli;
     engine.eval = eval_source;
     engine.shutdown = shutdown_engine;
     engine.configure = configure_engine;
     engine.bundle = bundle_engine;
-    engine.plugin = nullptr;
+    engine.plugin = plugin_engine;
     return japic_cli_main(argc, argv, &engine);
 }

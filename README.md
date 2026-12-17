@@ -123,6 +123,8 @@ fails. Engine-specific frontends share the same argument parser and lifecycle
 contract while keeping runtime initialization in the corresponding adapter.
 QuickJS, Duktape, and JerryScript expose enabled standard modules through the
 same bundle hook; each unsupported bundle or engine is rejected explicitly.
+QuickJS, Duktape, and JerryScript also support `--plugin PATH` with the same
+native-plugin lifecycle and `japicPlugin` export convention.
 The QuickJS frontend also accepts repeated `--plugin PATH` options, loading
 native plugins and exposing their exports as `japicPlugin`; loaded plugins are
 shut down and unloaded in reverse order during CLI teardown.

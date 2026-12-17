@@ -512,6 +512,10 @@ if(BUILD_TESTING)
                                  --allow-fs "${JAPIC_SOURCE_DIR}"
                                  --allow-net "example.com:443"
                                  --eval "1 + 1")
+                add_test(NAME japic.jerryscript_cli_plugin
+                         COMMAND japic_jerryscript_cli --plugin
+                                 "$<TARGET_FILE:japic_demo_shared>"
+                                 --eval "typeof japicPlugin === 'object'")
                 if(JAPIC_BUNDLE_STD_FS)
                     add_test(NAME japic.jerryscript_cli_bundle_fs
                              COMMAND japic_jerryscript_cli --bundle std/fs
@@ -602,6 +606,10 @@ if(BUILD_TESTING)
                                  --allow-fs "${JAPIC_SOURCE_DIR}"
                                  --allow-net "example.com:443"
                                  --eval "1 + 1")
+                add_test(NAME japic.duktape_cli_plugin
+                         COMMAND japic_duktape_cli --plugin
+                                 "$<TARGET_FILE:japic_demo_shared>"
+                                 --eval "typeof japicPlugin === 'object'")
                 if(JAPIC_BUNDLE_STD_FS)
                     add_test(NAME japic.duktape_cli_bundle_fs
                              COMMAND japic_duktape_cli --bundle std/fs
