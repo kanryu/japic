@@ -43,19 +43,44 @@ Because `src/app_bindings.c` only depends on `japic.h`, migrating `my_app` to an
 * **LibJS:** `-DJAPIC_ENABLE_LIBJS=ON -DJAPIC_FETCH_LIBJS=ON` → link `japic_libjs`
 * **Espruino:** `-DJAPIC_ENABLE_ESPRUINO=ON -DJAPIC_FETCH_ESPRUINO=ON` → link `japic_espruino`
 
-Standard native libraries are opt-in and are enabled independently from the
-engine selection. `JAPIC_BUNDLE_STD=ON` enables the standard bundle, while each
-feature is selected by its own switch. The first feature is filesystem access:
+---
+
+## Standard Library
+
+`japic` provides an opt-in standard library inspired by Deno. Its public API
+uses Deno-compatible names and behavior where practical, including filesystem,
+path, network-permission, environment, encoding, time, and process helpers.
+The implementation is exposed through the common `japic` C ABI, so the same
+standard-module contract can be hosted by each supported JavaScript engine.
+
+Standard modules are enabled independently from engine selection. Set
+`JAPIC_BUNDLE_STD=ON` first, then enable only the features required by the
+application:
 
 ```sh
 cmake -S . -B build-std \
   -DJAPIC_BUNDLE_STD=ON \
-  -DJAPIC_BUNDLE_STD_FS=ON
+  -DJAPIC_BUNDLE_STD_FS=ON \
+  -DJAPIC_BUNDLE_STD_PATH=ON \
+  -DJAPIC_BUNDLE_STD_ENCODING=ON
 ```
 
 Feature switches are rejected unless `JAPIC_BUNDLE_STD=ON` is also set.
 The standard namespace defaults to `japic@std/` and can be overridden with
 `-DJAPIC_STD_BASE="myapp@std/"`.
+
+The available feature switches are:
+
+| Switch | Module | Main API |
+| --- | --- | --- |
+| `JAPIC_BUNDLE_STD_FS` | `std/fs` | File I/O, directories, metadata |
+| `JAPIC_BUNDLE_STD_PATH` | `std/path` | Path joining and normalization |
+| `JAPIC_BUNDLE_STD_NET` | `std/net` | Permission-checked host validation |
+| `JAPIC_BUNDLE_STD_ENV` | `std/env` | Environment variable access |
+| `JAPIC_BUNDLE_STD_BASE64` | `std/base64` | Base64 encode/decode |
+| `JAPIC_BUNDLE_STD_PROCESS` | `std/process` | `cwd`, `pid`, and `platform` |
+| `JAPIC_BUNDLE_STD_TIME` | `std/time` | Wall-clock and monotonic time |
+| `JAPIC_BUNDLE_STD_ENCODING` | `std/encoding` | UTF-8 and `Uint8Array` conversion |
 
 Standard-library implementations live under `std/` (for example,
 `std/fs/japic_std_fs.c`); `examples/` contains standalone demonstration
@@ -115,6 +140,8 @@ It provides UTF-8 `encode(text)` and `decode(bytes)` operations using
 reference smoke coverage.
 LibJS and Espruino targets are also defined where their engine builds are
 available.
+
+## Command-Line Interface
 
 The command-line frontends are enabled by default with `JAPIC_BUILD_CLI=ON`.
 The QuickJS, Duktape, JerryScript, Hermes, LibJS, and Espruino frontends accept either `--eval SOURCE` or `--file PATH`, plus repeated `--allow-fs PATH` and `--allow-net HOST:PORT` permission options. QuickJS also accepts repeated `--bundle std/NAME` options for enabled standard modules, and
