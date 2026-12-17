@@ -36,5 +36,6 @@ int main(int argc, char **argv)
     engine.shutdown = shutdown_engine;
     engine.configure = configure_engine;
     engine.bundle = nullptr;
+    engine.plugin = nullptr;
     return japic_cli_main(argc, argv, &engine);
 }

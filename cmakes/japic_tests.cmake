@@ -345,10 +345,49 @@ if(BUILD_TESTING)
                                  --allow-fs "${JAPIC_SOURCE_DIR}"
                                  --allow-net "example.com:443"
                                  --eval "1 + 1")
+                add_test(NAME japic.quickjs_cli_plugin
+                         COMMAND japic_quickjs_cli --plugin
+                                 "$<TARGET_FILE:japic_demo_shared>"
+                                 --eval "typeof japicPlugin === 'object'")
                 if(JAPIC_BUNDLE_STD_FS)
                     add_test(NAME japic.quickjs_cli_bundle_fs
                              COMMAND japic_quickjs_cli --bundle std/fs
                                      --eval "typeof japicStdFs === 'object'")
+                endif()
+                if(JAPIC_BUNDLE_STD_PATH)
+                    add_test(NAME japic.quickjs_cli_bundle_path
+                             COMMAND japic_quickjs_cli --bundle std/path
+                                     --eval "typeof japicStdPath === 'object'")
+                endif()
+                if(JAPIC_BUNDLE_STD_NET)
+                    add_test(NAME japic.quickjs_cli_bundle_net
+                             COMMAND japic_quickjs_cli --bundle std/net
+                                     --eval "typeof japicStdNet === 'object'")
+                endif()
+                if(JAPIC_BUNDLE_STD_ENV)
+                    add_test(NAME japic.quickjs_cli_bundle_env
+                             COMMAND japic_quickjs_cli --bundle std/env
+                                     --eval "typeof japicStdEnv === 'object'")
+                endif()
+                if(JAPIC_BUNDLE_STD_BASE64)
+                    add_test(NAME japic.quickjs_cli_bundle_base64
+                             COMMAND japic_quickjs_cli --bundle std/base64
+                                     --eval "typeof japicStdBase64 === 'object'")
+                endif()
+                if(JAPIC_BUNDLE_STD_PROCESS)
+                    add_test(NAME japic.quickjs_cli_bundle_process
+                             COMMAND japic_quickjs_cli --bundle std/process
+                                     --eval "typeof japicStdProcess === 'object'")
+                endif()
+                if(JAPIC_BUNDLE_STD_TIME)
+                    add_test(NAME japic.quickjs_cli_bundle_time
+                             COMMAND japic_quickjs_cli --bundle std/time
+                                     --eval "typeof japicStdTime === 'object'")
+                endif()
+                if(JAPIC_BUNDLE_STD_ENCODING)
+                    add_test(NAME japic.quickjs_cli_bundle_encoding
+                             COMMAND japic_quickjs_cli --bundle std/encoding
+                                     --eval "typeof japicStdEncoding === 'object'")
                 endif()
                 add_test(NAME japic.quickjs_cli_unknown_bundle
                          COMMAND japic_quickjs_cli --bundle std/unknown
@@ -478,6 +517,41 @@ if(BUILD_TESTING)
                              COMMAND japic_jerryscript_cli --bundle std/fs
                                      --eval "typeof japicStdFs === 'object'")
                 endif()
+                if(JAPIC_BUNDLE_STD_PATH)
+                    add_test(NAME japic.jerryscript_cli_bundle_path
+                             COMMAND japic_jerryscript_cli --bundle std/path
+                                     --eval "typeof japicStdPath === 'object'")
+                endif()
+                if(JAPIC_BUNDLE_STD_NET)
+                    add_test(NAME japic.jerryscript_cli_bundle_net
+                             COMMAND japic_jerryscript_cli --bundle std/net
+                                     --eval "typeof japicStdNet === 'object'")
+                endif()
+                if(JAPIC_BUNDLE_STD_ENV)
+                    add_test(NAME japic.jerryscript_cli_bundle_env
+                             COMMAND japic_jerryscript_cli --bundle std/env
+                                     --eval "typeof japicStdEnv === 'object'")
+                endif()
+                if(JAPIC_BUNDLE_STD_BASE64)
+                    add_test(NAME japic.jerryscript_cli_bundle_base64
+                             COMMAND japic_jerryscript_cli --bundle std/base64
+                                     --eval "typeof japicStdBase64 === 'object'")
+                endif()
+                if(JAPIC_BUNDLE_STD_PROCESS)
+                    add_test(NAME japic.jerryscript_cli_bundle_process
+                             COMMAND japic_jerryscript_cli --bundle std/process
+                                     --eval "typeof japicStdProcess === 'object'")
+                endif()
+                if(JAPIC_BUNDLE_STD_TIME)
+                    add_test(NAME japic.jerryscript_cli_bundle_time
+                             COMMAND japic_jerryscript_cli --bundle std/time
+                                     --eval "typeof japicStdTime === 'object'")
+                endif()
+                if(JAPIC_BUNDLE_STD_ENCODING)
+                    add_test(NAME japic.jerryscript_cli_bundle_encoding
+                             COMMAND japic_jerryscript_cli --bundle std/encoding
+                                     --eval "typeof japicStdEncoding === 'object'")
+                endif()
                 add_test(NAME japic.jerryscript_cli_unknown_bundle
                          COMMAND japic_jerryscript_cli --bundle std/unknown
                                  --eval "1 + 1")
@@ -532,6 +606,41 @@ if(BUILD_TESTING)
                     add_test(NAME japic.duktape_cli_bundle_fs
                              COMMAND japic_duktape_cli --bundle std/fs
                                      --eval "typeof japicStdFs === 'object'")
+                endif()
+                if(JAPIC_BUNDLE_STD_PATH)
+                    add_test(NAME japic.duktape_cli_bundle_path
+                             COMMAND japic_duktape_cli --bundle std/path
+                                     --eval "typeof japicStdPath === 'object'")
+                endif()
+                if(JAPIC_BUNDLE_STD_NET)
+                    add_test(NAME japic.duktape_cli_bundle_net
+                             COMMAND japic_duktape_cli --bundle std/net
+                                     --eval "typeof japicStdNet === 'object'")
+                endif()
+                if(JAPIC_BUNDLE_STD_ENV)
+                    add_test(NAME japic.duktape_cli_bundle_env
+                             COMMAND japic_duktape_cli --bundle std/env
+                                     --eval "typeof japicStdEnv === 'object'")
+                endif()
+                if(JAPIC_BUNDLE_STD_BASE64)
+                    add_test(NAME japic.duktape_cli_bundle_base64
+                             COMMAND japic_duktape_cli --bundle std/base64
+                                     --eval "typeof japicStdBase64 === 'object'")
+                endif()
+                if(JAPIC_BUNDLE_STD_PROCESS)
+                    add_test(NAME japic.duktape_cli_bundle_process
+                             COMMAND japic_duktape_cli --bundle std/process
+                                     --eval "typeof japicStdProcess === 'object'")
+                endif()
+                if(JAPIC_BUNDLE_STD_TIME)
+                    add_test(NAME japic.duktape_cli_bundle_time
+                             COMMAND japic_duktape_cli --bundle std/time
+                                     --eval "typeof japicStdTime === 'object'")
+                endif()
+                if(JAPIC_BUNDLE_STD_ENCODING)
+                    add_test(NAME japic.duktape_cli_bundle_encoding
+                             COMMAND japic_duktape_cli --bundle std/encoding
+                                     --eval "typeof japicStdEncoding === 'object'")
                 endif()
                 add_test(NAME japic.duktape_cli_unknown_bundle
                          COMMAND japic_duktape_cli --bundle std/unknown

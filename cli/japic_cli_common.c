@@ -10,6 +10,7 @@ static void print_usage(const char *program)
     fprintf(stderr, "       --allow-fs PATH       Allow filesystem access below PATH\n");
     fprintf(stderr, "       --allow-net HOST:PORT Allow network access to HOST:PORT\n");
     fprintf(stderr, "       --bundle NAME         Expose a bundled standard module\n");
+    fprintf(stderr, "       --plugin PATH         Load and expose a native plugin\n");
     fprintf(stderr, "       %s --help\n", program);
 }
 
@@ -53,6 +54,8 @@ int japic_cli_main(int argc, char **argv, japic_cli_engine_t *engine)
     int permissions_requested = 0;
     const char *bundles[16];
     size_t bundle_count = 0u;
+    const char *plugins[16];
+    size_t plugin_count = 0u;
     int i;
     japic_permissions_t permissions;
 
@@ -92,6 +95,17 @@ int japic_cli_main(int argc, char **argv, japic_cli_engine_t *engine)
             ++i;
             continue;
         }
+        if (strcmp(argv[i], "--plugin") == 0) {
+            if (i + 1 >= argc || argv[i + 1][0] == '\0' ||
+                plugin_count >= sizeof(plugins) / sizeof(plugins[0])) {
+                print_usage(argv[0]);
+                if (engine->shutdown != NULL) engine->shutdown(engine->state);
+                return 2;
+            }
+            plugins[plugin_count++] = argv[i + 1];
+            ++i;
+            continue;
+        }
         if (strcmp(argv[i], "--eval") == 0 || strcmp(argv[i], "--file") == 0) {
             if (source != NULL || file_path != NULL || i + 1 >= argc ||
                 argv[i + 1][0] == '\0') {
@@ -124,6 +138,11 @@ int japic_cli_main(int argc, char **argv, japic_cli_engine_t *engine)
         if (engine->shutdown != NULL) engine->shutdown(engine->state);
         return 2;
     }
+    if (plugin_count != 0u && engine->plugin == NULL) {
+        fprintf(stderr, "japic: this engine does not support native plugins\n");
+        if (engine->shutdown != NULL) engine->shutdown(engine->state);
+        return 2;
+    }
     if (engine->configure != NULL &&
         engine->configure(engine->state, &permissions) != JAPIC_OK) {
         if (engine->shutdown != NULL) engine->shutdown(engine->state);
@@ -132,6 +151,13 @@ int japic_cli_main(int argc, char **argv, japic_cli_engine_t *engine)
     for (i = 0; (size_t)i < bundle_count; ++i) {
         if (engine->bundle(engine->state, bundles[i]) != JAPIC_OK) {
             fprintf(stderr, "japic: unable to load bundle '%s'\n", bundles[i]);
+            if (engine->shutdown != NULL) engine->shutdown(engine->state);
+            return 1;
+        }
+    }
+    for (i = 0; (size_t)i < plugin_count; ++i) {
+        if (engine->plugin(engine->state, plugins[i]) != JAPIC_OK) {
+            fprintf(stderr, "japic: unable to load plugin '%s'\n", plugins[i]);
             if (engine->shutdown != NULL) engine->shutdown(engine->state);
             return 1;
         }

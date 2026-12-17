@@ -37,6 +37,6 @@ int main(int argc, char **argv)
         japic_hermes::create_runtime();
     if (runtime == nullptr) return 1;
     japic_cli_engine_t engine{&runtime, eval_source, shutdown_engine, nullptr,
-                              nullptr};
+                              nullptr, nullptr};
     return japic_cli_main(argc, argv, &engine);
 }

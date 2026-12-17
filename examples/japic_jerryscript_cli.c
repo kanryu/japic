@@ -74,5 +74,6 @@ int main(int argc, char **argv)
     engine.shutdown = shutdown_engine;
     engine.configure = configure_engine;
     engine.bundle = bundle_engine;
+    engine.plugin = NULL;
     return japic_cli_main(argc, argv, &engine);
 }
