@@ -191,7 +191,7 @@ The current hook coverage is:
 | LibJS | Supported when the Lagom build is available | Supported when the Lagom build is available |
 | Hermes | Supported when the JSI adapter and selected module are available | Supported when the JSI adapter is available |
 | Espruino | Supported when the generated embed adapter and selected module are available | Supported when the generated embed adapter is available |
-| Moddable XS | CLI frontend planned | CLI frontend planned |
+| Moddable XS | Supported when the XS adapter and selected module are available | Supported when the XS adapter is available |
 
 All frontends share the same option parser, validation, exit-code policy, and
 lifecycle contract. Engine-specific adapters are responsible only for runtime
@@ -321,7 +321,11 @@ Python 3, and a checkout containing the `BOARD=EMBED` generator.
 `JAPIC_FETCH_ESPRUINO=ON` fetches the repository automatically; alternatively,
 set `JAPIC_ESPRUINO_SOURCE_DIR` to an existing checkout. The generated
 `espruino_embedded.c`, `espruino_embedded.h`, and `jstypes.h` files are build
-artifacts and are not committed to the japic repository.
+artifacts and are not committed to the japic repository. When `BOARD=EMBED`
+generation is unavailable in a restricted environment, set
+`JAPIC_ESPRUINO_PREGENERATED_DIR` to an Espruino tree containing the generated
+`bin/` and `gen/` artifacts; this skips the Make-based generation step while
+leaving the normal generation path unchanged.
 
 ## Build and Test
 

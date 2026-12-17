@@ -102,6 +102,99 @@ if(JAPIC_ENABLE_XS)
             japic_ipc_worker_runtime japic_xs)
         target_compile_features(japic_ipc_worker_xs PRIVATE c_std_99)
     endif()
+    if(JAPIC_BACKEND STREQUAL "DIRECT" AND JAPIC_BUILD_CLI)
+        add_executable(japic_xs_cli
+            "${JAPIC_SOURCE_DIR}/cli/japic_cli_common.c"
+            "${JAPIC_SOURCE_DIR}/examples/japic_xs_cli.c")
+        target_include_directories(japic_xs_cli PRIVATE
+            "${JAPIC_SOURCE_DIR}/include"
+            "${JAPIC_SOURCE_DIR}/cli"
+            "${_japic_xs_include_dir}"
+            "${_japic_xs_source_dir_core}"
+            "${_japic_xs_source_dir}/xs/platforms")
+        target_link_libraries(japic_xs_cli PRIVATE japic_xs ${JAPIC_STD_LIBRARIES})
+        target_compile_features(japic_xs_cli PRIVATE c_std_99)
+        if(JAPIC_BUNDLE_STD_FS)
+            target_compile_definitions(japic_xs_cli PRIVATE JAPIC_CLI_HAS_STD_FS)
+        endif()
+        if(JAPIC_BUNDLE_STD_PATH)
+            target_compile_definitions(japic_xs_cli PRIVATE JAPIC_CLI_HAS_STD_PATH)
+        endif()
+        if(JAPIC_BUNDLE_STD_NET)
+            target_compile_definitions(japic_xs_cli PRIVATE JAPIC_CLI_HAS_STD_NET)
+        endif()
+        if(JAPIC_BUNDLE_STD_ENV)
+            target_compile_definitions(japic_xs_cli PRIVATE JAPIC_CLI_HAS_STD_ENV)
+        endif()
+        if(JAPIC_BUNDLE_STD_BASE64)
+            target_compile_definitions(japic_xs_cli PRIVATE JAPIC_CLI_HAS_STD_BASE64)
+        endif()
+        if(JAPIC_BUNDLE_STD_PROCESS)
+            target_compile_definitions(japic_xs_cli PRIVATE JAPIC_CLI_HAS_STD_PROCESS)
+        endif()
+        if(JAPIC_BUNDLE_STD_TIME)
+            target_compile_definitions(japic_xs_cli PRIVATE JAPIC_CLI_HAS_STD_TIME)
+        endif()
+        if(JAPIC_BUNDLE_STD_ENCODING)
+            target_compile_definitions(japic_xs_cli PRIVATE JAPIC_CLI_HAS_STD_ENCODING)
+        endif()
+        if(BUILD_TESTING)
+            add_test(NAME japic.xs_cli COMMAND japic_xs_cli --eval "1 + 1")
+            if(JAPIC_BUNDLE_STD_NET)
+                add_test(NAME japic.xs_cli_bundle_net
+                         COMMAND japic_xs_cli --bundle std/net
+                                 --eval "typeof japicStdNet === 'object'")
+            endif()
+            if(TARGET japic_demo_shared)
+                add_test(NAME japic.xs_cli_plugin
+                         COMMAND japic_xs_cli --plugin
+                                 "$<TARGET_FILE:japic_demo_shared>"
+                                 --eval "typeof japicPlugin === 'object' && typeof japicPlugins === 'object'")
+            endif()
+            add_test(NAME japic.xs_cli_unknown_bundle
+                     COMMAND japic_xs_cli --bundle std/unknown
+                             --eval "1 + 1")
+            set_tests_properties(japic.xs_cli_unknown_bundle
+                PROPERTIES WILL_FAIL TRUE)
+            add_test(NAME japic.xs_cli_missing_plugin
+                     COMMAND japic_xs_cli --plugin
+                             "${CMAKE_CURRENT_BINARY_DIR}/missing-japic-plugin.dll"
+                             --eval "1 + 1")
+            set_tests_properties(japic.xs_cli_missing_plugin
+                PROPERTIES WILL_FAIL TRUE)
+            if(TARGET japic_demo_shared)
+                add_test(NAME japic.xs_cli_plugin_limit
+                         COMMAND japic_xs_cli
+                                 --plugin "$<TARGET_FILE:japic_demo_shared>"
+                                 --plugin "$<TARGET_FILE:japic_demo_shared>"
+                                 --plugin "$<TARGET_FILE:japic_demo_shared>"
+                                 --plugin "$<TARGET_FILE:japic_demo_shared>"
+                                 --plugin "$<TARGET_FILE:japic_demo_shared>"
+                                 --plugin "$<TARGET_FILE:japic_demo_shared>"
+                                 --plugin "$<TARGET_FILE:japic_demo_shared>"
+                                 --plugin "$<TARGET_FILE:japic_demo_shared>"
+                                 --plugin "$<TARGET_FILE:japic_demo_shared>"
+                                 --plugin "$<TARGET_FILE:japic_demo_shared>"
+                                 --plugin "$<TARGET_FILE:japic_demo_shared>"
+                                 --plugin "$<TARGET_FILE:japic_demo_shared>"
+                                 --plugin "$<TARGET_FILE:japic_demo_shared>"
+                                 --plugin "$<TARGET_FILE:japic_demo_shared>"
+                                 --plugin "$<TARGET_FILE:japic_demo_shared>"
+                                 --plugin "$<TARGET_FILE:japic_demo_shared>"
+                                 --plugin "$<TARGET_FILE:japic_demo_shared>"
+                                 --eval "1 + 1")
+                set_tests_properties(japic.xs_cli_plugin_limit
+                    PROPERTIES WILL_FAIL TRUE)
+            endif()
+            if(NOT JAPIC_BUNDLE_STD_NET)
+                add_test(NAME japic.xs_cli_disabled_bundle
+                         COMMAND japic_xs_cli --bundle std/net
+                                 --eval "1 + 1")
+                set_tests_properties(japic.xs_cli_disabled_bundle
+                    PROPERTIES WILL_FAIL TRUE)
+            endif()
+        endif()
+    endif()
     if(JAPIC_BUILD_EXAMPLES)
         add_executable(japic_xs_init_test
             "${JAPIC_SOURCE_DIR}/tests/test_xs_init.c")

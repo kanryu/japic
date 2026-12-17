@@ -2,6 +2,8 @@ option(JAPIC_ENABLE_ESPRUINO "Build and bundle Espruino embedded interpreter" OF
 option(JAPIC_FETCH_ESPRUINO "Fetch Espruino from GitHub when no source dir is supplied" OFF)
 set(JAPIC_ESPRUINO_SOURCE_DIR "" CACHE PATH
     "Path to an Espruino checkout")
+set(JAPIC_ESPRUINO_PREGENERATED_DIR "" CACHE PATH
+    "Directory containing pre-generated Espruino embed sources")
 set(JAPIC_ESPRUINO_GIT_REPOSITORY "https://github.com/espruino/Espruino.git"
     CACHE STRING "Espruino repository used by JAPIC_FETCH_ESPRUINO")
 set(JAPIC_ESPRUINO_GIT_TAG "master" CACHE STRING
@@ -40,15 +42,42 @@ if(JAPIC_ENABLE_ESPRUINO)
             "Espruino bundling requires GNU make (the official BOARD=EMBED generator)")
     endif()
 
-    set(_japic_espruino_generated_dir "${CMAKE_CURRENT_BINARY_DIR}/espruino-generated")
-    set(_japic_espruino_generated_c "${_japic_espruino_generated_dir}/espruino_embedded.c")
-    set(_japic_espruino_raw_c "${_japic_espruino_generated_dir}/espruino_embedded.raw.c")
-    set(_japic_espruino_generated_h "${_japic_espruino_generated_dir}/espruino_embedded.h")
-    set(_japic_espruino_generated_types "${_japic_espruino_generated_dir}/jstypes.h")
-    set(_japic_espruino_main_c "${_japic_espruino_generated_dir}/espruino_main.c")
-    set(_japic_espruino_wrapper_c "${_japic_espruino_source_dir}/gen/jswrapper.c")
-    set(_japic_espruino_pininfo_c "${_japic_espruino_source_dir}/gen/jspininfo.c")
-    file(MAKE_DIRECTORY "${_japic_espruino_generated_dir}")
+    set(_japic_espruino_build_dir "${CMAKE_CURRENT_BINARY_DIR}/espruino-generated")
+    if(JAPIC_ESPRUINO_PREGENERATED_DIR)
+        set(_japic_espruino_generated_dir "${JAPIC_ESPRUINO_PREGENERATED_DIR}")
+    else()
+        set(_japic_espruino_generated_dir "${_japic_espruino_build_dir}")
+    endif()
+    if(JAPIC_ESPRUINO_PREGENERATED_DIR)
+        set(_japic_espruino_generated_c "${_japic_espruino_generated_dir}/bin/espruino_embedded.c")
+        set(_japic_espruino_generated_h "${_japic_espruino_generated_dir}/bin/espruino_embedded.h")
+        set(_japic_espruino_generated_types "${_japic_espruino_generated_dir}/bin/jstypes.h")
+    else()
+        set(_japic_espruino_generated_c "${_japic_espruino_generated_dir}/espruino_embedded.c")
+        set(_japic_espruino_generated_h "${_japic_espruino_generated_dir}/espruino_embedded.h")
+        set(_japic_espruino_generated_types "${_japic_espruino_generated_dir}/jstypes.h")
+    endif()
+    set(_japic_espruino_main_c "${_japic_espruino_build_dir}/espruino_main.c")
+    if(JAPIC_ESPRUINO_PREGENERATED_DIR)
+        set(_japic_espruino_wrapper_c "${_japic_espruino_generated_dir}/gen/jswrapper.c")
+        set(_japic_espruino_pininfo_c "${_japic_espruino_generated_dir}/gen/jspininfo.c")
+        foreach(_japic_espruino_required IN ITEMS
+                "${_japic_espruino_generated_c}"
+                "${_japic_espruino_generated_h}"
+                "${_japic_espruino_generated_types}"
+                "${_japic_espruino_wrapper_c}"
+                "${_japic_espruino_pininfo_c}")
+            if(NOT EXISTS "${_japic_espruino_required}")
+                message(FATAL_ERROR
+                    "JAPIC_ESPRUINO_PREGENERATED_DIR is missing ${_japic_espruino_required}")
+            endif()
+        endforeach()
+    else()
+        set(_japic_espruino_raw_c "${_japic_espruino_build_dir}/espruino_embedded.raw.c")
+        set(_japic_espruino_wrapper_c "${_japic_espruino_source_dir}/gen/jswrapper.c")
+        set(_japic_espruino_pininfo_c "${_japic_espruino_source_dir}/gen/jspininfo.c")
+        file(MAKE_DIRECTORY "${_japic_espruino_build_dir}")
+    endif()
     file(READ "${_japic_espruino_source_dir}/targets/embed/main.c" _japic_espruino_main)
     string(REPLACE
         "ejs_create_instance(unsigned int varCount)"
@@ -59,7 +88,8 @@ if(JAPIC_ENABLE_ESPRUINO)
         ""
         _japic_espruino_main "${_japic_espruino_main}")
     file(WRITE "${_japic_espruino_main_c}" "${_japic_espruino_main}")
-    add_custom_command(
+    if(NOT JAPIC_ESPRUINO_PREGENERATED_DIR)
+        add_custom_command(
         OUTPUT "${_japic_espruino_generated_c}"
                "${_japic_espruino_generated_h}"
                "${_japic_espruino_generated_types}"
@@ -93,11 +123,12 @@ if(JAPIC_ENABLE_ESPRUINO)
                 "${_japic_espruino_source_dir}/boards/EMBED.py"
                 "${_japic_espruino_source_dir}/targets/embed/embed.h"
                 "${JAPIC_CMAKE_DIR}/espruino_fixup.cmake"
-        VERBATIM)
-    set_source_files_properties(
-        "${_japic_espruino_wrapper_c}"
-        "${_japic_espruino_pininfo_c}"
-        PROPERTIES GENERATED TRUE)
+            VERBATIM)
+        set_source_files_properties(
+            "${_japic_espruino_wrapper_c}"
+            "${_japic_espruino_pininfo_c}"
+            PROPERTIES GENERATED TRUE)
+    endif()
     add_custom_target(japic_espruino_generate
         DEPENDS "${_japic_espruino_generated_c}"
                 "${_japic_espruino_generated_h}"
@@ -139,6 +170,8 @@ if(JAPIC_ENABLE_ESPRUINO)
     target_include_directories(japic_espruino PUBLIC
         "${JAPIC_SOURCE_DIR}/include"
         "${_japic_espruino_generated_dir}"
+        "${_japic_espruino_generated_dir}/bin"
+        "${_japic_espruino_generated_dir}/gen"
         "${_japic_espruino_source_dir}"
         "${_japic_espruino_source_dir}/gen"
         "${_japic_espruino_source_dir}/src"
