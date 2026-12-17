@@ -183,6 +183,36 @@ static void test_parser_edge_errors(void)
     assert(state.shutdown_calls == 4);
 }
 
+static void test_execution_errors(void)
+{
+    test_state_t state = {0};
+    japic_cli_engine_t engine = make_engine(&state);
+    char *permission[] = {(char *)"japic-test", (char *)"--allow-fs",
+                          (char *)"C:/japic", (char *)"--eval", (char *)"1"};
+    char *plugin[] = {(char *)"japic-test", (char *)"--plugin",
+                      (char *)"plugin.dll", (char *)"--eval", (char *)"1"};
+    char *eval[] = {(char *)"japic-test", (char *)"--eval", (char *)"1"};
+
+    state.configure_status = JAPIC_ERR_ENGINE;
+    assert(japic_cli_main(5, permission, &engine) == 1);
+    assert(state.configure_calls == 1);
+    assert(state.eval_calls == 0);
+    assert(state.shutdown_calls == 1);
+
+    state.configure_status = JAPIC_OK;
+    state.plugin_status = JAPIC_ERR_ENGINE;
+    assert(japic_cli_main(5, plugin, &engine) == 1);
+    assert(state.plugin_calls == 1);
+    assert(state.eval_calls == 0);
+    assert(state.shutdown_calls == 2);
+
+    state.plugin_status = JAPIC_OK;
+    state.eval_status = JAPIC_ERR_ENGINE;
+    assert(japic_cli_main(3, eval, &engine) == 1);
+    assert(state.eval_calls == 1);
+    assert(state.shutdown_calls == 3);
+}
+
 static void test_plugin_limit(void)
 {
     test_state_t state = {0};
@@ -210,6 +240,7 @@ int main(void)
     test_bundle_failure();
     test_file_errors();
     test_parser_edge_errors();
+    test_execution_errors();
     test_plugin_limit();
     return 0;
 }
