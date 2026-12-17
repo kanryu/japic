@@ -175,7 +175,9 @@ rules.
 `--bundle std/NAME` enables a compiled standard module before script
 evaluation. `--plugin PATH` loads a native plugin before the script starts;
 the plugin exports are made available through the engine's CLI convention and
-are shut down and unloaded during teardown. Both options may be repeated.
+are shut down and unloaded during teardown. Multiple plugins are collected in
+`japicPlugins.<plugin-name>`; `japicPlugin` remains an alias for the most
+recently loaded plugin. Both options may be repeated.
 An engine or module that does not implement the requested hook fails
 explicitly instead of being silently ignored.
 
@@ -187,8 +189,8 @@ The current hook coverage is:
 | Duktape | Supported | Supported |
 | JerryScript | Supported | Supported |
 | LibJS | Supported when the Lagom build is available | Supported when the Lagom build is available |
-| Hermes | Explicitly rejected until a host publication hook is added | Explicitly rejected |
-| Espruino | Explicitly rejected until a global publication hook is added | Explicitly rejected |
+| Hermes | Supported when the JSI adapter and selected module are available | Supported when the JSI adapter is available |
+| Espruino | Supported when the generated embed adapter and selected module are available | Supported when the generated embed adapter is available |
 | Moddable XS | CLI frontend planned | CLI frontend planned |
 
 All frontends share the same option parser, validation, exit-code policy, and

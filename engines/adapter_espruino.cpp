@@ -553,3 +553,21 @@ japic_status_t japic_espruino_eval(japic_espruino_t *instance,
     jsvUnLock(string_value);
     return JAPIC_OK;
 }
+
+japic_status_t japic_espruino_publish_global(japic_espruino_t *instance,
+                                             const char *name,
+                                             japic_handle_t value)
+{
+    auto *state = instance ? static_cast<espruino_state_t *>(instance->adapter_data) : nullptr;
+    if (!state || !name || !valid(state, value))
+        return JAPIC_ERR_INVALID_ARGUMENT;
+    activate(state);
+    auto *global = jswrap_global();
+    if (!global)
+        return JAPIC_ERR_ENGINE;
+    auto *copy = jsvLockAgainSafe(state->handles[value]);
+    if (!copy)
+        return JAPIC_ERR_ENGINE;
+    jsvObjectSetChildAndUnLock(global, name, copy);
+    return JAPIC_OK;
+}

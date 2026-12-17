@@ -22,6 +22,9 @@ japic_status_t japic_espruino_get_property(japic_espruino_t *instance,
                                            const char *name,
                                            size_t name_size,
                                            japic_handle_t *result);
+japic_status_t japic_espruino_publish_global(japic_espruino_t *instance,
+                                             const char *name,
+                                             japic_handle_t value);
 japic_status_t japic_espruino_eval(japic_espruino_t *instance,
                                    japic_handle_t target,
                                    const char *script, size_t script_size,

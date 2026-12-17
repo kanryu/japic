@@ -9,6 +9,7 @@ typedef struct {
     japic_duktape_t engine;
     japic_plugin_handle_t plugins[16];
     size_t plugin_count;
+    japic_handle_t plugins_object;
 } duktape_cli_state_t;
 
 static japic_status_t eval_source(void *state, const char *source, size_t size)
@@ -99,7 +100,19 @@ static japic_status_t plugin_engine(void *state, const char *path)
         memset(loaded, 0, sizeof(*loaded));
         return JAPIC_ERR_ENGINE;
     }
-    if (japic_duktape_publish_global(&cli->engine, "japicPlugin", exports) != JAPIC_OK) {
+    if (cli->plugins_object == JAPIC_INVALID_HANDLE &&
+        japic_create_object(&cli->engine.env, &cli->plugins_object) != JAPIC_OK) {
+        if (plugin->shutdown != NULL)
+            (void)japic_plugin_shutdown(plugin, &cli->engine.env);
+        japic_plugin_unload(loaded);
+        memset(loaded, 0, sizeof(*loaded));
+        return JAPIC_ERR_OUT_OF_MEMORY;
+    }
+    if (japic_set_property(&cli->engine.env, cli->plugins_object,
+                           plugin->name, plugin->name_size, exports) != JAPIC_OK ||
+        japic_duktape_publish_global(&cli->engine, "japicPlugins",
+                                     cli->plugins_object) != JAPIC_OK ||
+        japic_duktape_publish_global(&cli->engine, "japicPlugin", exports) != JAPIC_OK) {
         if (plugin->shutdown != NULL)
             (void)japic_plugin_shutdown(plugin, &cli->engine.env);
         japic_plugin_unload(loaded);
@@ -114,6 +127,7 @@ int main(int argc, char **argv)
 {
     duktape_cli_state_t cli = {0};
     japic_cli_engine_t engine;
+    cli.plugins_object = JAPIC_INVALID_HANDLE;
     if (japic_duktape_init(&cli.engine) != JAPIC_OK) return 1;
     engine.state = &cli;
     engine.eval = eval_source;

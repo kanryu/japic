@@ -10,6 +10,7 @@ struct libjs_cli_state_t {
     japic_libjs_t engine{};
     japic_plugin_handle_t plugins[16]{};
     size_t plugin_count = 0;
+    japic_handle_t plugins_object = JAPIC_INVALID_HANDLE;
 };
 
 static japic_status_t bundle_engine(void *state, const char *name)
@@ -72,7 +73,19 @@ static japic_status_t plugin_engine(void *state, const char *path)
         std::memset(loaded, 0, sizeof(*loaded));
         return JAPIC_ERR_ENGINE;
     }
-    if (japic_libjs_publish_global(&cli->engine, "japicPlugin", exports) != JAPIC_OK) {
+    if (cli->plugins_object == JAPIC_INVALID_HANDLE &&
+        japic_create_object(&cli->engine.env, &cli->plugins_object) != JAPIC_OK) {
+        if (plugin->shutdown != nullptr)
+            (void)japic_plugin_shutdown(plugin, &cli->engine.env);
+        japic_plugin_unload(loaded);
+        std::memset(loaded, 0, sizeof(*loaded));
+        return JAPIC_ERR_OUT_OF_MEMORY;
+    }
+    if (japic_set_property(&cli->engine.env, cli->plugins_object,
+                           plugin->name, plugin->name_size, exports) != JAPIC_OK ||
+        japic_libjs_publish_global(&cli->engine, "japicPlugins",
+                                   cli->plugins_object) != JAPIC_OK ||
+        japic_libjs_publish_global(&cli->engine, "japicPlugin", exports) != JAPIC_OK) {
         if (plugin->shutdown != nullptr)
             (void)japic_plugin_shutdown(plugin, &cli->engine.env);
         japic_plugin_unload(loaded);

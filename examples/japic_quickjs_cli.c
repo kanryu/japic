@@ -106,6 +106,24 @@ static japic_status_t plugin_engine(void *state, const char *path)
         memset(loaded, 0, sizeof(*loaded));
         return JAPIC_ERR_ENGINE;
     }
+    if (cli->plugins_object == JAPIC_INVALID_HANDLE &&
+        japic_create_object(&cli->engine.env, &cli->plugins_object) != JAPIC_OK) {
+        if (plugin->shutdown != NULL)
+            (void)japic_plugin_shutdown(plugin, &cli->engine.env);
+        japic_plugin_unload(loaded);
+        memset(loaded, 0, sizeof(*loaded));
+        return JAPIC_ERR_OUT_OF_MEMORY;
+    }
+    if (japic_set_property(&cli->engine.env, cli->plugins_object,
+                           plugin->name, plugin->name_size, exports) != JAPIC_OK ||
+        japic_quickjs_publish_global(&cli->engine, "japicPlugins",
+                                     cli->plugins_object) != JAPIC_OK) {
+        if (plugin->shutdown != NULL)
+            (void)japic_plugin_shutdown(plugin, &cli->engine.env);
+        japic_plugin_unload(loaded);
+        memset(loaded, 0, sizeof(*loaded));
+        return JAPIC_ERR_ENGINE;
+    }
     if (japic_quickjs_publish_global(&cli->engine, "japicPlugin", exports) != JAPIC_OK) {
         if (plugin->shutdown != NULL)
             (void)japic_plugin_shutdown(plugin, &cli->engine.env);
@@ -121,6 +139,7 @@ int main(int argc, char **argv)
 {
     japic_quickjs_cli_state_t cli = {0};
     japic_cli_engine_t engine;
+    cli.plugins_object = JAPIC_INVALID_HANDLE;
     if (japic_quickjs_init(&cli.engine) != JAPIC_OK) return 1;
     engine.state = &cli;
     engine.eval = eval_source;
