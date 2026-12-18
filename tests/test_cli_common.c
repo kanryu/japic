@@ -11,6 +11,7 @@ typedef struct test_state_t {
     int eval_calls;
     int shutdown_calls;
     int saw_fs_permission;
+    int saw_net_permission;
     japic_status_t configure_status;
     japic_status_t bundle_status;
     japic_status_t plugin_status;
@@ -28,6 +29,7 @@ static japic_status_t test_configure(void *data,
     test_state_t *state = (test_state_t *)data;
     state->configure_calls++;
     state->saw_fs_permission = permissions != NULL && permissions->fs_count == 1u;
+    state->saw_net_permission = permissions != NULL && permissions->net_count == 1u;
     return state->configure_status;
 }
 
@@ -100,13 +102,15 @@ static void test_permission_bundle_and_plugin_flow(void)
     test_state_t state = {0};
     japic_cli_engine_t engine = make_engine(&state);
     char *argv[] = {(char *)"japic-test", (char *)"--allow-fs",
-                    (char *)"C:/japic", (char *)"--bundle", (char *)"std/fs",
-                    (char *)"--plugin", (char *)"plugin.dll", (char *)"--eval",
-                    (char *)"1 + 1"};
+                    (char *)"C:/japic", (char *)"--allow-net",
+                    (char *)"example.com:443", (char *)"--bundle",
+                    (char *)"std/fs", (char *)"--plugin", (char *)"plugin.dll",
+                    (char *)"--eval", (char *)"1 + 1"};
 
-    assert(japic_cli_main(9, argv, &engine) == 0);
+    assert(japic_cli_main(11, argv, &engine) == 0);
     assert(state.configure_calls == 1);
     assert(state.saw_fs_permission);
+    assert(state.saw_net_permission);
     assert(state.bundle_calls == 1);
     assert(state.plugin_calls == 1);
     assert(state.eval_calls == 1);
